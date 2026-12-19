@@ -110,9 +110,13 @@ def folder(root, *, kind: str = "doc", pattern: str = "**/*.md") -> Iterator[Car
 
 
 def skills(root, *, kind: str = "skill") -> Iterator[Card]:
-    """Harvest Claude Agent Skills (``SKILL.md`` files) under ``root`` into cards."""
+    """Harvest Claude Agent Skills (``SKILL.md`` files) under ``root`` into cards.
+
+    Symlinked skill folders are followed (skill homes are mostly symlinks into their repos)
+    and hidden folders (``.trash``, ``.git``) skipped.
+    """
     root = Path(root).expanduser()
-    for skill_md in sorted(root.rglob("SKILL.md")):
+    for skill_md in _walk(root, "SKILL.md"):
         try:
             meta, _ = _parse_frontmatter(skill_md.read_text(errors="ignore"))
         except OSError:

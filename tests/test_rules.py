@@ -94,6 +94,9 @@ def test_symlinked_skill_folders_are_followed_hidden_ones_skipped(tmp_path):
     (home / ".trash" / "old" / "SKILL.md").write_text("---\nname: old\n---\n- Gone.\n")
     os.symlink(real, home / "dates")
     assert [c.name for c in rules(home)] == ["dates"]
+    from toolery import skills
+
+    assert [c.name for c in skills(home)] == ["dates"]
 
 
 def test_fences_ids_overrides_and_offsets():
