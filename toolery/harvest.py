@@ -386,7 +386,9 @@ def _walk(root: Path, pattern: str, *, skip=SKIP_DIRS) -> Iterator[Path]:
         seen_dirs.add(real)
         dirnames[:] = sorted(d for d in dirnames if d not in skip)
         if name_glob == "SKILL.md" and "SKILL.md" in filenames:
-            dirnames[:] = []  # a skill's own folders (references, examples, fixtures) hold no skills
+            dirnames[
+                :
+            ] = []  # a skill's own folders (references, examples, fixtures) hold no skills
         for f in sorted(filenames):
             if fnmatch.fnmatch(f, name_glob):
                 path = Path(dirpath) / f
