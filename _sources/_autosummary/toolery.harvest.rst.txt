@@ -4,6 +4,12 @@ toolery.harvest
 .. automodule:: toolery.harvest
 
    
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      SKIP_DIRS
+   
    .. rubric:: Functions
 
    .. autosummary::
@@ -12,5 +18,6 @@ toolery.harvest
       folder
       mcp
       packages
+      rules
       skills
    

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-11-21T15:45:39Z",
+  "built_at": "2026-12-19T11:49:03Z",
   "package": {
     "name": "toolery",
     "version": "0.0.11",
@@ -9,28 +9,28 @@
   },
   "git": {
     "available": true,
-    "commit": "30399267119d597193a84ee25d606d2edb8693b5",
-    "short_commit": "3039926",
+    "commit": "fdb291b60fe8ed8b96c6d003570690d31fcbfa7a",
+    "short_commit": "fdb291b",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/toolery",
-    "commit_url": "https://github.com/addaix/toolery/commit/30399267119d597193a84ee25d606d2edb8693b5",
+    "commit_url": "https://github.com/addaix/toolery/commit/fdb291b60fe8ed8b96c6d003570690d31fcbfa7a",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/toolery",
-    "sha": "30399267119d597193a84ee25d606d2edb8693b5",
+    "sha": "fdb291b60fe8ed8b96c6d003570690d31fcbfa7a",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "44920762828",
-    "run_url": "https://github.com/addaix/toolery/actions/runs/44920762828",
+    "run_id": "50483531869",
+    "run_url": "https://github.com/addaix/toolery/actions/runs/50483531869",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.22",
+    "epythet": "0.2.26",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -56,7 +56,7 @@
   },
   "site": {
     "modules_documented": 8,
-    "objects_documented": 50
+    "objects_documented": 60
   },
   "pypi": {
     "checked": true,
@@ -64,7 +64,7 @@
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/toolery && cd toolery\ngit checkout 30399267119d597193a84ee25d606d2edb8693b5\npip install \"epythet==0.2.22\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/toolery && cd toolery\ngit checkout fdb291b60fe8ed8b96c6d003570690d31fcbfa7a\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

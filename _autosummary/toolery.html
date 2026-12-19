@@ -287,22 +287,31 @@ same seam).</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#toolery.skills" title="toolery.skills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">skills</span></code></a>(root, *[, kind])</p></td>
 <td><p>Harvest Claude Agent Skills (<code class="docutils literal notranslate"><span class="pre">SKILL.md</span></code> files) under <code class="docutils literal notranslate"><span class="pre">root</span></code> into cards.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#toolery.agents" title="toolery.agents"><code class="xref py py-obj docutils literal notranslate"><span class="pre">agents</span></code></a>(root, *[, kind])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#toolery.rules" title="toolery.rules"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rules</span></code></a>(root, *[, kind, pattern, layer])</p></td>
+<td><p>Harvest the <em>rules</em> inside instruction files: one card per list item, paragraph or table row.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#toolery.agents" title="toolery.agents"><code class="xref py py-obj docutils literal notranslate"><span class="pre">agents</span></code></a>(root, *[, kind])</p></td>
 <td><p>Harvest Claude Code subagent specs (<code class="docutils literal notranslate"><span class="pre">.claude/agents/*.md</span></code>) under <code class="docutils literal notranslate"><span class="pre">root</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#toolery.packages" title="toolery.packages"><code class="xref py py-obj docutils literal notranslate"><span class="pre">packages</span></code></a>(root, *[, kind])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#toolery.packages" title="toolery.packages"><code class="xref py py-obj docutils literal notranslate"><span class="pre">packages</span></code></a>(root, *[, kind])</p></td>
 <td><p>Harvest Python packages (dirs with a <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>) under <code class="docutils literal notranslate"><span class="pre">root</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#toolery.mcp" title="toolery.mcp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mcp</span></code></a>(source, *[, kind])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#toolery.mcp" title="toolery.mcp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mcp</span></code></a>(source, *[, kind])</p></td>
 <td><p>Harvest configured MCP servers from an MCP config (<code class="docutils literal notranslate"><span class="pre">.mcp.json</span></code> or similar).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#toolery.lexical_search" title="toolery.lexical_search"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lexical_search</span></code></a>(query, cards, *[, limit])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#toolery.lexical_search" title="toolery.lexical_search"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lexical_search</span></code></a>(query, cards, *[, limit])</p></td>
 <td><p>Rank <code class="docutils literal notranslate"><span class="pre">cards</span></code> against <code class="docutils literal notranslate"><span class="pre">query</span></code> by token overlap, with name/phrase boosts.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#toolery.make_server" title="toolery.make_server"><code class="xref py py-obj docutils literal notranslate"><span class="pre">make_server</span></code></a>(catalog, *[, name])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#toolery.bm25_search" title="toolery.bm25_search"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bm25_search</span></code></a>(query, cards, *[, limit, k1, b, ...])</p></td>
+<td><p>Rank <code class="docutils literal notranslate"><span class="pre">cards</span></code> by Okapi BM25 over their text, with document frequencies from <code class="docutils literal notranslate"><span class="pre">cards</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#toolery.rule_search" title="toolery.rule_search"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rule_search</span></code></a>(query, cards, *[, limit, k1, b, ...])</p></td>
+<td><p>Rank <code class="docutils literal notranslate"><span class="pre">cards</span></code> by Okapi BM25 over their text, with document frequencies from <code class="docutils literal notranslate"><span class="pre">cards</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#toolery.make_server" title="toolery.make_server"><code class="xref py py-obj docutils literal notranslate"><span class="pre">make_server</span></code></a>(catalog, *[, name])</p></td>
 <td><p>Build (but don't run) an MCP server exposing <code class="docutils literal notranslate"><span class="pre">catalog</span></code>'s search as one tool.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#toolery.search_tool" title="toolery.search_tool"><code class="xref py py-obj docutils literal notranslate"><span class="pre">search_tool</span></code></a>(catalog)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#toolery.search_tool" title="toolery.search_tool"><code class="xref py py-obj docutils literal notranslate"><span class="pre">search_tool</span></code></a>(catalog)</p></td>
 <td><p>Return a <code class="docutils literal notranslate"><span class="pre">search(query,</span> <span class="pre">limit=10)</span></code> function (an MCP-shaped tool) bound to <code class="docutils literal notranslate"><span class="pre">catalog</span></code>.</p></td>
 </tr>
 </tbody>
@@ -494,6 +503,33 @@ skipped. Pass a project root (finds <code class="docutils literal notranslate"><
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="toolery.bm25_search">
+<span class="sig-prename descclassname"><span class="pre">toolery.</span></span><span class="sig-name descname"><span class="pre">bm25_search</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">query</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cards</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k1</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.75</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tokenize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">subject_tokens&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">&lt;lambda&gt;&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/toolery/search.html#bm25_search"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#toolery.bm25_search" title="Link to this definition">¶</a></dt>
+<dd><p>Rank <code class="docutils literal notranslate"><span class="pre">cards</span></code> by Okapi BM25 over their text, with document frequencies from <code class="docutils literal notranslate"><span class="pre">cards</span></code>.</p>
+<p>Use it over many short, similar cards (the rules of <a class="reference internal" href="toolery.harvest.html#toolery.harvest.rules" title="toolery.harvest.rules"><code class="xref py py-func docutils literal notranslate"><span class="pre">toolery.harvest.rules()</span></code></a>,
+chunks, lines), where <a class="reference internal" href="#toolery.lexical_search" title="toolery.lexical_search"><code class="xref py py-func docutils literal notranslate"><span class="pre">lexical_search()</span></code></a>’s plain overlap ranks a long card that
+repeats common words above the one short line that is about the query. Stopwords,
+including “rule”, are dropped and tokens lightly stemmed (<code class="docutils literal notranslate"><span class="pre">tokenize</span></code> is the seam);
+<code class="docutils literal notranslate"><span class="pre">text</span></code> picks what of a card is read (<a class="reference internal" href="#toolery.rule_search" title="toolery.rule_search"><code class="xref py py-data docutils literal notranslate"><span class="pre">rule_search</span></code></a> reads only the rule).
+Only cards that share a query token are returned. Document frequencies are computed
+from <code class="docutils literal notranslate"><span class="pre">cards</span></code> on each call (tokens are cached): about 0.1 s for 3,000 cards.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">cards</span> <span class="o">=</span> <span class="p">[</span>
+<span class="gp">... </span>    <span class="n">Card</span><span class="p">(</span><span class="s1">'a'</span><span class="p">,</span> <span class="s1">'rule'</span><span class="p">,</span> <span class="s1">'md'</span><span class="p">,</span> <span class="s1">'Never hard-wrap prose in Markdown files.'</span><span class="p">),</span>
+<span class="gp">... </span>    <span class="n">Card</span><span class="p">(</span><span class="s1">'b'</span><span class="p">,</span> <span class="s1">'rule'</span><span class="p">,</span> <span class="s1">'md'</span><span class="p">,</span> <span class="s1">'Use headings in Markdown files and keep Markdown tidy.'</span><span class="p">),</span>
+<span class="gp">... </span>    <span class="n">Card</span><span class="p">(</span><span class="s1">'c'</span><span class="p">,</span> <span class="s1">'rule'</span><span class="p">,</span> <span class="s1">'git'</span><span class="p">,</span> <span class="s1">'Never force-push to main.'</span><span class="p">),</span>
+<span class="gp">... </span><span class="p">]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">id</span> <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">bm25_search</span><span class="p">(</span><span class="s1">'do we have a rule about wrapping markdown?'</span><span class="p">,</span> <span class="n">cards</span><span class="p">)]</span>
+<span class="go">['a', 'b']</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="toolery.base.html#toolery.base.Card" title="toolery.base.Card"><code class="xref py py-class docutils literal notranslate"><span class="pre">Card</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="toolery.catalog">
 <span class="sig-prename descclassname"><span class="pre">toolery.</span></span><span class="sig-name descname"><span class="pre">catalog</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">*sources</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">search_backend</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">lexical_search&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/toolery/catalog.html#catalog"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#toolery.catalog" title="Link to this definition">¶</a></dt>
 <dd><p>Build a <a class="reference internal" href="#toolery.Catalog" title="toolery.Catalog"><code class="xref py py-class docutils literal notranslate"><span class="pre">Catalog</span></code></a> from one or more sources.</p>
@@ -572,6 +608,59 @@ folder-of-packages layout); name/description come from the <code class="docutils
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="toolery.rule_search">
+<span class="sig-prename descclassname"><span class="pre">toolery.</span></span><span class="sig-name descname"><span class="pre">rule_search</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">query</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cards</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k1</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.75</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tokenize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">subject_tokens&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">&lt;lambda&gt;&gt;</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#toolery.rule_search" title="Link to this definition">¶</a></dt>
+<dd><p>Rank <code class="docutils literal notranslate"><span class="pre">cards</span></code> by Okapi BM25 over their text, with document frequencies from <code class="docutils literal notranslate"><span class="pre">cards</span></code>.</p>
+<p>Use it over many short, similar cards (the rules of <a class="reference internal" href="toolery.harvest.html#toolery.harvest.rules" title="toolery.harvest.rules"><code class="xref py py-func docutils literal notranslate"><span class="pre">toolery.harvest.rules()</span></code></a>,
+chunks, lines), where <a class="reference internal" href="#toolery.lexical_search" title="toolery.lexical_search"><code class="xref py py-func docutils literal notranslate"><span class="pre">lexical_search()</span></code></a>’s plain overlap ranks a long card that
+repeats common words above the one short line that is about the query. Stopwords,
+including “rule”, are dropped and tokens lightly stemmed (<code class="docutils literal notranslate"><span class="pre">tokenize</span></code> is the seam);
+<code class="docutils literal notranslate"><span class="pre">text</span></code> picks what of a card is read (<a class="reference internal" href="#toolery.rule_search" title="toolery.rule_search"><code class="xref py py-data docutils literal notranslate"><span class="pre">rule_search</span></code></a> reads only the rule).
+Only cards that share a query token are returned. Document frequencies are computed
+from <code class="docutils literal notranslate"><span class="pre">cards</span></code> on each call (tokens are cached): about 0.1 s for 3,000 cards.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">cards</span> <span class="o">=</span> <span class="p">[</span>
+<span class="gp">... </span>    <span class="n">Card</span><span class="p">(</span><span class="s1">'a'</span><span class="p">,</span> <span class="s1">'rule'</span><span class="p">,</span> <span class="s1">'md'</span><span class="p">,</span> <span class="s1">'Never hard-wrap prose in Markdown files.'</span><span class="p">),</span>
+<span class="gp">... </span>    <span class="n">Card</span><span class="p">(</span><span class="s1">'b'</span><span class="p">,</span> <span class="s1">'rule'</span><span class="p">,</span> <span class="s1">'md'</span><span class="p">,</span> <span class="s1">'Use headings in Markdown files and keep Markdown tidy.'</span><span class="p">),</span>
+<span class="gp">... </span>    <span class="n">Card</span><span class="p">(</span><span class="s1">'c'</span><span class="p">,</span> <span class="s1">'rule'</span><span class="p">,</span> <span class="s1">'git'</span><span class="p">,</span> <span class="s1">'Never force-push to main.'</span><span class="p">),</span>
+<span class="gp">... </span><span class="p">]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">id</span> <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">bm25_search</span><span class="p">(</span><span class="s1">'do we have a rule about wrapping markdown?'</span><span class="p">,</span> <span class="n">cards</span><span class="p">)]</span>
+<span class="go">['a', 'b']</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="toolery.base.html#toolery.base.Card" title="toolery.base.Card"><code class="xref py py-class docutils literal notranslate"><span class="pre">Card</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="toolery.rules">
+<span class="sig-prename descclassname"><span class="pre">toolery.</span></span><span class="sig-name descname"><span class="pre">rules</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'rule'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pattern</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'**/SKILL.md'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">layer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/toolery/harvest.html#rules"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#toolery.rules" title="Link to this definition">¶</a></dt>
+<dd><p>Harvest the <em>rules</em> inside instruction files: one card per list item, paragraph or table row.</p>
+<p>Where <a class="reference internal" href="#toolery.skills" title="toolery.skills"><code class="xref py py-func docutils literal notranslate"><span class="pre">skills()</span></code></a> answers “which skill is about X?” from descriptions, this answers
+“do we have a rule about X, and where?” from the bodies. <code class="docutils literal notranslate"><span class="pre">root</span></code> is a folder (files
+whose name matches <code class="docutils literal notranslate"><span class="pre">pattern</span></code>’s last part, by default every <code class="docutils literal notranslate"><span class="pre">SKILL.md</span></code> below it,
+following symlinked folders and skipping <code class="xref py py-data docutils literal notranslate"><span class="pre">SKIP_DIRS</span></code>) or one file (a <code class="docutils literal notranslate"><span class="pre">CLAUDE.md</span></code>, an
+<code class="docutils literal notranslate"><span class="pre">AGENTS.md</span></code>). Each card’s <code class="docutils literal notranslate"><span class="pre">name</span></code> is the owner (the skill’s <code class="docutils literal notranslate"><span class="pre">name</span></code>, else its folder;
+<code class="docutils literal notranslate"><span class="pre">parent/file</span></code> for other files), its <code class="docutils literal notranslate"><span class="pre">description</span></code> the rule’s text (search rules with
+<a class="reference internal" href="toolery.search.html#toolery.search.rule_search" title="toolery.search.rule_search"><code class="xref py py-data docutils literal notranslate"><span class="pre">toolery.search.rule_search</span></code></a>, which reads only that), its <code class="docutils literal notranslate"><span class="pre">tags</span></code> the heading
+path, and its <code class="docutils literal notranslate"><span class="pre">extra</span></code> holds <code class="docutils literal notranslate"><span class="pre">owner</span></code>, <code class="docutils literal notranslate"><span class="pre">path</span></code>, <code class="docutils literal notranslate"><span class="pre">line</span></code>, <code class="docutils literal notranslate"><span class="pre">heading</span></code>, and when
+present <code class="docutils literal notranslate"><span class="pre">rule_id</span></code> (a leading, set-off stable ID: <code class="docutils literal notranslate"><span class="pre">TR-3:</span></code>, <code class="docutils literal notranslate"><span class="pre">**TR-3**</span></code>),
+<code class="docutils literal notranslate"><span class="pre">overrides</span></code> (a tuple of the core rule IDs an <code class="docutils literal notranslate"><span class="pre">Overrides</span> <span class="pre">TR-3:</span> <span class="pre">...</span></code> line replaces),
+<code class="docutils literal notranslate"><span class="pre">specialises</span></code> (the core skill named in the frontmatter’s <code class="docutils literal notranslate"><span class="pre">metadata</span></code>) and <code class="docutils literal notranslate"><span class="pre">layer</span></code>
+(the caller’s label for this root, e.g. <code class="docutils literal notranslate"><span class="pre">core</span></code> or a client’s name).</p>
+<p>Card ids are unique within one call: <code class="docutils literal notranslate"><span class="pre">[layer/]owner:TR-3</span></code> for a rule with an ID (a
+repeated ID gets <code class="docutils literal notranslate"><span class="pre">#2</span></code>), else <code class="docutils literal notranslate"><span class="pre">[layer/]owner:L&lt;line&gt;</span></code>, which is positional and moves
+when the file above it changes.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code></a>[<a class="reference internal" href="toolery.base.html#toolery.base.Card" title="toolery.base.Card"><code class="xref py py-class docutils literal notranslate"><span class="pre">Card</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="toolery.search_tool">
 <span class="sig-prename descclassname"><span class="pre">toolery.</span></span><span class="sig-name descname"><span class="pre">search_tool</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">catalog</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/toolery/mcp_server.html#search_tool"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#toolery.search_tool" title="Link to this definition">¶</a></dt>
 <dd><p>Return a <code class="docutils literal notranslate"><span class="pre">search(query,</span> <span class="pre">limit=10)</span></code> function (an MCP-shaped tool) bound to <code class="docutils literal notranslate"><span class="pre">catalog</span></code>.</p>
@@ -584,6 +673,8 @@ folder-of-packages layout); name/description come from the <code class="docutils
 <dt class="sig sig-object py" id="toolery.skills">
 <span class="sig-prename descclassname"><span class="pre">toolery.</span></span><span class="sig-name descname"><span class="pre">skills</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'skill'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/toolery/harvest.html#skills"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#toolery.skills" title="Link to this definition">¶</a></dt>
 <dd><p>Harvest Claude Agent Skills (<code class="docutils literal notranslate"><span class="pre">SKILL.md</span></code> files) under <code class="docutils literal notranslate"><span class="pre">root</span></code> into cards.</p>
+<p>Symlinked skill folders are followed (skill homes are mostly symlinks into their repos)
+and bins, version control and environments (<code class="xref py py-data docutils literal notranslate"><span class="pre">SKIP_DIRS</span></code>) skipped.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code></a>[<a class="reference internal" href="toolery.base.html#toolery.base.Card" title="toolery.base.Card"><code class="xref py py-class docutils literal notranslate"><span class="pre">Card</span></code></a>]</span></p>
@@ -689,12 +780,15 @@ folder-of-packages layout); name/description come from the <code class="docutils
 <li><a class="reference internal" href="#toolery.IrFederatedBackend"><code class="docutils literal notranslate"><span class="pre">IrFederatedBackend</span></code></a></li>
 <li><a class="reference internal" href="#toolery.SearchBackend"><code class="docutils literal notranslate"><span class="pre">SearchBackend</span></code></a></li>
 <li><a class="reference internal" href="#toolery.agents"><code class="docutils literal notranslate"><span class="pre">agents()</span></code></a></li>
+<li><a class="reference internal" href="#toolery.bm25_search"><code class="docutils literal notranslate"><span class="pre">bm25_search()</span></code></a></li>
 <li><a class="reference internal" href="#toolery.catalog"><code class="docutils literal notranslate"><span class="pre">catalog()</span></code></a></li>
 <li><a class="reference internal" href="#toolery.folder"><code class="docutils literal notranslate"><span class="pre">folder()</span></code></a></li>
 <li><a class="reference internal" href="#toolery.lexical_search"><code class="docutils literal notranslate"><span class="pre">lexical_search()</span></code></a></li>
 <li><a class="reference internal" href="#toolery.make_server"><code class="docutils literal notranslate"><span class="pre">make_server()</span></code></a></li>
 <li><a class="reference internal" href="#toolery.mcp"><code class="docutils literal notranslate"><span class="pre">mcp()</span></code></a></li>
 <li><a class="reference internal" href="#toolery.packages"><code class="docutils literal notranslate"><span class="pre">packages()</span></code></a></li>
+<li><a class="reference internal" href="#toolery.rule_search"><code class="docutils literal notranslate"><span class="pre">rule_search()</span></code></a></li>
+<li><a class="reference internal" href="#toolery.rules"><code class="docutils literal notranslate"><span class="pre">rules()</span></code></a></li>
 <li><a class="reference internal" href="#toolery.search_tool"><code class="docutils literal notranslate"><span class="pre">search_tool()</span></code></a></li>
 <li><a class="reference internal" href="#toolery.skills"><code class="docutils literal notranslate"><span class="pre">skills()</span></code></a></li>
 </ul>

@@ -281,13 +281,16 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#toolery.cli.packages" title="toolery.cli.packages"><code class="xref py py-obj docutils literal notranslate"><span class="pre">packages</span></code></a>(root[, query, limit])</p></td>
 <td><p>List (or search) Python packages (dirs with pyproject.toml) under ROOT.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#toolery.cli.search" title="toolery.cli.search"><code class="xref py py-obj docutils literal notranslate"><span class="pre">search</span></code></a>(query, source, *[, kind, limit, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#toolery.cli.rules" title="toolery.cli.rules"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rules</span></code></a>(query, *roots[, limit, pattern])</p></td>
+<td><p>Find the rules about QUERY inside the instruction files under ROOTS (SKILL.md folders, CLAUDE.md files).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#toolery.cli.search" title="toolery.cli.search"><code class="xref py py-obj docutils literal notranslate"><span class="pre">search</span></code></a>(query, source, *[, kind, limit, ...])</p></td>
 <td><p>Search a folder corpus of documents (SOURCE) for QUERY, ranked best-first.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#toolery.cli.serve" title="toolery.cli.serve"><code class="xref py py-obj docutils literal notranslate"><span class="pre">serve</span></code></a>([config, http, name])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#toolery.cli.serve" title="toolery.cli.serve"><code class="xref py py-obj docutils literal notranslate"><span class="pre">serve</span></code></a>([config, http, name])</p></td>
 <td><p>Serve your ecosystem's search as an MCP server exposing a single <code class="code docutils literal notranslate"><span class="pre">search</span></code> tool.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#toolery.cli.skills" title="toolery.cli.skills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">skills</span></code></a>(root[, query, limit])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#toolery.cli.skills" title="toolery.cli.skills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">skills</span></code></a>(root[, query, limit])</p></td>
 <td><p>List (or, with QUERY, search) Claude Agent Skills (SKILL.md) under ROOT.</p></td>
 </tr>
 </tbody>
@@ -337,6 +340,14 @@ an on-disk index (incremental across runs — warm it first with <code class="do
 <dt class="sig sig-object py" id="toolery.cli.packages">
 <span class="sig-prename descclassname"><span class="pre">toolery.cli.</span></span><span class="sig-name descname"><span class="pre">packages</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">query</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/toolery/cli.html#packages"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#toolery.cli.packages" title="Link to this definition">¶</a></dt>
 <dd><p>List (or search) Python packages (dirs with pyproject.toml) under ROOT.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="toolery.cli.rules">
+<span class="sig-prename descclassname"><span class="pre">toolery.cli.</span></span><span class="sig-name descname"><span class="pre">rules</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">query</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">roots</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pattern</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'**/SKILL.md'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/toolery/cli.html#rules"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#toolery.cli.rules" title="Link to this definition">¶</a></dt>
+<dd><p>Find the rules about QUERY inside the instruction files under ROOTS (SKILL.md folders, CLAUDE.md files).</p>
+<p>Answers “do we have a rule about X?”: one line per rule, its owner and <a class="reference external" href="file:line">file:line</a>.
+PATTERN picks the files in folder roots (e.g. “<a href="#id5"><span class="problematic" id="id6">**</span></a>/AGENTS.md”).</p>
 </dd></dl>
 
 <dl class="py function">
@@ -423,6 +434,7 @@ command so the agent gets one search tool over everything. Needs <code class="do
 <li><a class="reference internal" href="#toolery.cli.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
 <li><a class="reference internal" href="#toolery.cli.mine"><code class="docutils literal notranslate"><span class="pre">mine()</span></code></a></li>
 <li><a class="reference internal" href="#toolery.cli.packages"><code class="docutils literal notranslate"><span class="pre">packages()</span></code></a></li>
+<li><a class="reference internal" href="#toolery.cli.rules"><code class="docutils literal notranslate"><span class="pre">rules()</span></code></a></li>
 <li><a class="reference internal" href="#toolery.cli.search"><code class="docutils literal notranslate"><span class="pre">search()</span></code></a></li>
 <li><a class="reference internal" href="#toolery.cli.serve"><code class="docutils literal notranslate"><span class="pre">serve()</span></code></a></li>
 <li><a class="reference internal" href="#toolery.cli.skills"><code class="docutils literal notranslate"><span class="pre">skills()</span></code></a></li>

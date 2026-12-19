@@ -26,7 +26,7 @@ cat = Catalog(cards, search_backend=IrBackend(embedder="light"))  # hermetic
 |------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
 | [`IrFederatedBackend`](#toolery.ir_backend.IrFederatedBackend)(\*[, name, embedder, ...]) | Federated semantic backend: one `ir` corpus **per card kind**, searched together. |
 
-### *class* toolery.ir_backend.IrBackend(, name='toolery', embedder='default', mode='dense', persist=False, min_score=0.0)
+### *class* toolery.ir_backend.IrBackend(`*`, name='toolery', embedder='default', mode='dense', persist=False, min_score=0.0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -50,7 +50,7 @@ Args (keyword-only):
   <br/>
   min_score: drop hits at or below this similarity (default 0.0).
 
-### *class* toolery.ir_backend.IrFederatedBackend(, name='toolery', embedder='default', mode='dense', min_score=None, max_k=None, persist=False)
+### *class* toolery.ir_backend.IrFederatedBackend(`*`, name='toolery', embedder='default', mode='dense', min_score=None, max_k=None, persist=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 

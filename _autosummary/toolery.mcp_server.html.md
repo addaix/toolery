@@ -14,7 +14,7 @@ schema per asset, this gives it a single `search` tool over your whole catalog: 
 | [`search_tool`](#toolery.mcp_server.search_tool)(catalog)                  | Return a `search(query, limit=10)` function (an MCP-shaped tool) bound to `catalog`. |
 | [`serve`](#toolery.mcp_server.serve)(catalog, \*[, name, transport]) | Serve `catalog`'s search as an MCP server (blocks until the host disconnects).       |
 
-### toolery.mcp_server.make_server(catalog, , name='toolery')
+### toolery.mcp_server.make_server(catalog, `*`, name='toolery')
 
 Build (but don’t run) an MCP server exposing `catalog`’s search as one tool.
 
@@ -24,7 +24,7 @@ Return a `search(query, limit=10)` function (an MCP-shaped tool) bound to `catal
 
 Its signature and docstring become the MCP tool schema and description.
 
-### toolery.mcp_server.serve(catalog, , name='toolery', transport='stdio')
+### toolery.mcp_server.serve(catalog, `*`, name='toolery', transport='stdio')
 
 Serve `catalog`’s search as an MCP server (blocks until the host disconnects).
 

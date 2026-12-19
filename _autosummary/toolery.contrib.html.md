@@ -31,7 +31,7 @@ Skill cards from each of `roots` and (by default) `~/.claude`.
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Card`](toolery.base.html.md#toolery.base.Card)]
 
-### toolery.contrib.everything(, home='~', claude_roots=(), package_roots=(), search_backend=None)
+### toolery.contrib.everything(`*`, home='~', claude_roots=(), package_roots=(), search_backend=None)
 
 One catalog over your Claude skills + subagents and your Python packages.
 
@@ -42,7 +42,7 @@ always included for Claude assets (pass `home` to relocate). Supply a
 * **Return type:**
   [`Catalog`](toolery.html.md#toolery.Catalog)
 
-### toolery.contrib.from_config(path=None, , search_backend=None)
+### toolery.contrib.from_config(path=None, `*`, search_backend=None)
 
 Build a catalog from a TOML config of sources.
 

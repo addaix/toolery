@@ -263,12 +263,31 @@ The default, <a class="reference internal" href="#toolery.search.lexical_search"
 that <code class="docutils literal notranslate"><span class="pre">toolery</span></code> works out of the box with no models, services, or API keys. A
 semantic backend built on the <code class="docutils literal notranslate"><span class="pre">ir</span></code> retrieval substrate plugs into the same seam
 (see the <code class="docutils literal notranslate"><span class="pre">search_backend</span></code> argument of <a class="reference internal" href="toolery.html#toolery.Catalog" title="toolery.catalog.Catalog"><code class="xref py py-class docutils literal notranslate"><span class="pre">toolery.catalog.Catalog</span></code></a>).</p>
+<p class="rubric">Module Attributes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#toolery.search.STOPWORDS" title="toolery.search.STOPWORDS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">STOPWORDS</span></code></a></p></td>
+<td><p>in &quot;do we have a rule about X?&quot; only X matters.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#toolery.search.rule_search" title="toolery.search.rule_search"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rule_search</span></code></a>(query, cards, *[, limit, k1, b, ...])</p></td>
+<td><p>Rank <code class="docutils literal notranslate"><span class="pre">cards</span></code> by Okapi BM25 over their text, with document frequencies from <code class="docutils literal notranslate"><span class="pre">cards</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
 <p class="rubric">Functions</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#toolery.search.lexical_search" title="toolery.search.lexical_search"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lexical_search</span></code></a>(query, cards, *[, limit])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#toolery.search.bm25_search" title="toolery.search.bm25_search"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bm25_search</span></code></a>(query, cards, *[, limit, k1, b, ...])</p></td>
+<td><p>Rank <code class="docutils literal notranslate"><span class="pre">cards</span></code> by Okapi BM25 over their text, with document frequencies from <code class="docutils literal notranslate"><span class="pre">cards</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#toolery.search.lexical_search" title="toolery.search.lexical_search"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lexical_search</span></code></a>(query, cards, *[, limit])</p></td>
 <td><p>Rank <code class="docutils literal notranslate"><span class="pre">cards</span></code> against <code class="docutils literal notranslate"><span class="pre">query</span></code> by token overlap, with name/phrase boosts.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#toolery.search.subject_tokens" title="toolery.search.subject_tokens"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subject_tokens</span></code></a>(text, *[, stopwords])</p></td>
+<td><p>The stemmed tokens of <code class="docutils literal notranslate"><span class="pre">text</span></code> that carry a subject (cached per text).</p></td>
 </tr>
 </tbody>
 </table>
@@ -283,11 +302,49 @@ semantic backend built on the <code class="docutils literal notranslate"><span c
 </tbody>
 </table>
 </div>
+<dl class="py data">
+<dt class="sig sig-object py" id="toolery.search.STOPWORDS">
+<span class="sig-prename descclassname"><span class="pre">toolery.search.</span></span><span class="sig-name descname"><span class="pre">STOPWORDS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({'a',</span> <span class="pre">'about',</span> <span class="pre">'an',</span> <span class="pre">'and',</span> <span class="pre">'any',</span> <span class="pre">'are',</span> <span class="pre">'as',</span> <span class="pre">'at',</span> <span class="pre">'be',</span> <span class="pre">'but',</span> <span class="pre">'by',</span> <span class="pre">'can',</span> <span class="pre">'do',</span> <span class="pre">'does',</span> <span class="pre">'for',</span> <span class="pre">'from',</span> <span class="pre">'has',</span> <span class="pre">'have',</span> <span class="pre">'how',</span> <span class="pre">'i',</span> <span class="pre">'if',</span> <span class="pre">'in',</span> <span class="pre">'into',</span> <span class="pre">'is',</span> <span class="pre">'it',</span> <span class="pre">'its',</span> <span class="pre">'me',</span> <span class="pre">'my',</span> <span class="pre">'no',</span> <span class="pre">'not',</span> <span class="pre">'of',</span> <span class="pre">'on',</span> <span class="pre">'or',</span> <span class="pre">'our',</span> <span class="pre">'rule',</span> <span class="pre">'rules',</span> <span class="pre">'so',</span> <span class="pre">'than',</span> <span class="pre">'that',</span> <span class="pre">'the',</span> <span class="pre">'their',</span> <span class="pre">'them',</span> <span class="pre">'then',</span> <span class="pre">'there',</span> <span class="pre">&quot;there's&quot;,</span> <span class="pre">'these',</span> <span class="pre">'they',</span> <span class="pre">'this',</span> <span class="pre">'to',</span> <span class="pre">'was',</span> <span class="pre">'we',</span> <span class="pre">'were',</span> <span class="pre">'what',</span> <span class="pre">'when',</span> <span class="pre">'where',</span> <span class="pre">'which',</span> <span class="pre">'who',</span> <span class="pre">'why',</span> <span class="pre">'will',</span> <span class="pre">'with',</span> <span class="pre">'you',</span> <span class="pre">'your'})</span></span><a class="headerlink" href="#toolery.search.STOPWORDS" title="Link to this definition">¶</a></dt>
+<dd><p>in “do we have a rule about X?” only X matters.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Words that carry no subject. “rule” is one of them</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py class">
 <dt class="sig sig-object py" id="toolery.search.SearchBackend">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">toolery.search.</span></span><span class="sig-name descname"><span class="pre">SearchBackend</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/toolery/search.html#SearchBackend"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#toolery.search.SearchBackend" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Protocol" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Protocol</span></code></a></p>
 <p>Callable protocol every search backend satisfies.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="toolery.search.bm25_search">
+<span class="sig-prename descclassname"><span class="pre">toolery.search.</span></span><span class="sig-name descname"><span class="pre">bm25_search</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">query</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cards</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k1</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.75</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tokenize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">subject_tokens&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">&lt;lambda&gt;&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/toolery/search.html#bm25_search"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#toolery.search.bm25_search" title="Link to this definition">¶</a></dt>
+<dd><p>Rank <code class="docutils literal notranslate"><span class="pre">cards</span></code> by Okapi BM25 over their text, with document frequencies from <code class="docutils literal notranslate"><span class="pre">cards</span></code>.</p>
+<p>Use it over many short, similar cards (the rules of <a class="reference internal" href="toolery.harvest.html#toolery.harvest.rules" title="toolery.harvest.rules"><code class="xref py py-func docutils literal notranslate"><span class="pre">toolery.harvest.rules()</span></code></a>,
+chunks, lines), where <a class="reference internal" href="#toolery.search.lexical_search" title="toolery.search.lexical_search"><code class="xref py py-func docutils literal notranslate"><span class="pre">lexical_search()</span></code></a>’s plain overlap ranks a long card that
+repeats common words above the one short line that is about the query. Stopwords,
+including “rule”, are dropped and tokens lightly stemmed (<code class="docutils literal notranslate"><span class="pre">tokenize</span></code> is the seam);
+<code class="docutils literal notranslate"><span class="pre">text</span></code> picks what of a card is read (<a class="reference internal" href="#toolery.search.rule_search" title="toolery.search.rule_search"><code class="xref py py-data docutils literal notranslate"><span class="pre">rule_search</span></code></a> reads only the rule).
+Only cards that share a query token are returned. Document frequencies are computed
+from <code class="docutils literal notranslate"><span class="pre">cards</span></code> on each call (tokens are cached): about 0.1 s for 3,000 cards.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">cards</span> <span class="o">=</span> <span class="p">[</span>
+<span class="gp">... </span>    <span class="n">Card</span><span class="p">(</span><span class="s1">'a'</span><span class="p">,</span> <span class="s1">'rule'</span><span class="p">,</span> <span class="s1">'md'</span><span class="p">,</span> <span class="s1">'Never hard-wrap prose in Markdown files.'</span><span class="p">),</span>
+<span class="gp">... </span>    <span class="n">Card</span><span class="p">(</span><span class="s1">'b'</span><span class="p">,</span> <span class="s1">'rule'</span><span class="p">,</span> <span class="s1">'md'</span><span class="p">,</span> <span class="s1">'Use headings in Markdown files and keep Markdown tidy.'</span><span class="p">),</span>
+<span class="gp">... </span>    <span class="n">Card</span><span class="p">(</span><span class="s1">'c'</span><span class="p">,</span> <span class="s1">'rule'</span><span class="p">,</span> <span class="s1">'git'</span><span class="p">,</span> <span class="s1">'Never force-push to main.'</span><span class="p">),</span>
+<span class="gp">... </span><span class="p">]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">id</span> <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">bm25_search</span><span class="p">(</span><span class="s1">'do we have a rule about wrapping markdown?'</span><span class="p">,</span> <span class="n">cards</span><span class="p">)]</span>
+<span class="go">['a', 'b']</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="toolery.base.html#toolery.base.Card" title="toolery.base.Card"><code class="xref py py-class docutils literal notranslate"><span class="pre">Card</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>]]</span></p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py function">
@@ -308,6 +365,35 @@ yields nothing rather than noise.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="toolery.base.html#toolery.base.Card" title="toolery.base.Card"><code class="xref py py-class docutils literal notranslate"><span class="pre">Card</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="toolery.search.rule_search">
+<span class="sig-prename descclassname"><span class="pre">toolery.search.</span></span><span class="sig-name descname"><span class="pre">rule_search</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">query</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cards</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k1</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.75</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tokenize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">subject_tokens&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">&lt;lambda&gt;&gt;</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#toolery.search.rule_search" title="Link to this definition">¶</a></dt>
+<dd><p>BM25 over a rule card’s own text, not its owner’s name or headings, which every rule of a
+skill shares (a <code class="docutils literal notranslate"><span class="pre">search_backend</span></code> for <a class="reference internal" href="toolery.harvest.html#toolery.harvest.rules" title="toolery.harvest.rules"><code class="xref py py-func docutils literal notranslate"><span class="pre">toolery.harvest.rules()</span></code></a> cards).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference internal" href="toolery.base.html#toolery.base.Card" title="toolery.base.Card"><code class="xref py py-class docutils literal notranslate"><span class="pre">Card</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="toolery.search.subject_tokens">
+<span class="sig-prename descclassname"><span class="pre">toolery.search.</span></span><span class="sig-name descname"><span class="pre">subject_tokens</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">stopwords</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">frozenset({'a',</span> <span class="pre">'about',</span> <span class="pre">'an',</span> <span class="pre">'and',</span> <span class="pre">'any',</span> <span class="pre">'are',</span> <span class="pre">'as',</span> <span class="pre">'at',</span> <span class="pre">'be',</span> <span class="pre">'but',</span> <span class="pre">'by',</span> <span class="pre">'can',</span> <span class="pre">'do',</span> <span class="pre">'does',</span> <span class="pre">'for',</span> <span class="pre">'from',</span> <span class="pre">'has',</span> <span class="pre">'have',</span> <span class="pre">'how',</span> <span class="pre">'i',</span> <span class="pre">'if',</span> <span class="pre">'in',</span> <span class="pre">'into',</span> <span class="pre">'is',</span> <span class="pre">'it',</span> <span class="pre">'its',</span> <span class="pre">'me',</span> <span class="pre">'my',</span> <span class="pre">'no',</span> <span class="pre">'not',</span> <span class="pre">'of',</span> <span class="pre">'on',</span> <span class="pre">'or',</span> <span class="pre">'our',</span> <span class="pre">'rule',</span> <span class="pre">'rules',</span> <span class="pre">'so',</span> <span class="pre">'than',</span> <span class="pre">'that',</span> <span class="pre">'the',</span> <span class="pre">'their',</span> <span class="pre">'them',</span> <span class="pre">'then',</span> <span class="pre">'there',</span> <span class="pre">&quot;there's&quot;,</span> <span class="pre">'these',</span> <span class="pre">'they',</span> <span class="pre">'this',</span> <span class="pre">'to',</span> <span class="pre">'was',</span> <span class="pre">'we',</span> <span class="pre">'were',</span> <span class="pre">'what',</span> <span class="pre">'when',</span> <span class="pre">'where',</span> <span class="pre">'which',</span> <span class="pre">'who',</span> <span class="pre">'why',</span> <span class="pre">'will',</span> <span class="pre">'with',</span> <span class="pre">'you',</span> <span class="pre">'your'})</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/toolery/search.html#subject_tokens"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#toolery.search.subject_tokens" title="Link to this definition">¶</a></dt>
+<dd><p>The stemmed tokens of <code class="docutils literal notranslate"><span class="pre">text</span></code> that carry a subject (cached per text).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">subject_tokens</span><span class="p">(</span><span class="s1">'Do we have a rule about hard-wrapping Markdown?'</span><span class="p">)</span>
+<span class="go">['hard', 'wrap', 'markdown']</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">subject_tokens</span><span class="p">(</span><span class="s1">'Réservation à l’hôtel'</span><span class="p">)</span>
+<span class="go">['reservation', 'l', 'hotel']</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -366,8 +452,12 @@ yields nothing rather than noise.</p>
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">toolery.search</a><ul>
+<li><a class="reference internal" href="#toolery.search.STOPWORDS"><code class="docutils literal notranslate"><span class="pre">STOPWORDS</span></code></a></li>
 <li><a class="reference internal" href="#toolery.search.SearchBackend"><code class="docutils literal notranslate"><span class="pre">SearchBackend</span></code></a></li>
+<li><a class="reference internal" href="#toolery.search.bm25_search"><code class="docutils literal notranslate"><span class="pre">bm25_search()</span></code></a></li>
 <li><a class="reference internal" href="#toolery.search.lexical_search"><code class="docutils literal notranslate"><span class="pre">lexical_search()</span></code></a></li>
+<li><a class="reference internal" href="#toolery.search.rule_search"><code class="docutils literal notranslate"><span class="pre">rule_search()</span></code></a></li>
+<li><a class="reference internal" href="#toolery.search.subject_tokens"><code class="docutils literal notranslate"><span class="pre">subject_tokens()</span></code></a></li>
 </ul>
 </li>
 </ul>

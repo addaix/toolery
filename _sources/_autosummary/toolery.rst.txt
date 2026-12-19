@@ -11,10 +11,13 @@
       catalog
       folder
       skills
+      rules
       agents
       packages
       mcp
       lexical_search
+      bm25_search
+      rule_search
       make_server
       search_tool
    

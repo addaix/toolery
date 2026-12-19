@@ -4,11 +4,20 @@ toolery.search
 .. automodule:: toolery.search
 
    
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      STOPWORDS
+      rule_search
+   
    .. rubric:: Functions
 
    .. autosummary::
    
+      bm25_search
       lexical_search
+      subject_tokens
    
    .. rubric:: Classes
 

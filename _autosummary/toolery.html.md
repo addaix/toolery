@@ -23,16 +23,19 @@ same seam).
 
 ### Functions
 
-| [`catalog`](#toolery.catalog)(\*sources[, search_backend])      | Build a [`Catalog`](#toolery.Catalog) from one or more sources.   |
-|--------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------|
-| [`folder`](#toolery.folder)(root, \*[, kind, pattern])         | Harvest markdown/text documents under `root` into cards.                                     |
-| [`skills`](#toolery.skills)(root, \*[, kind])                  | Harvest Claude Agent Skills (`SKILL.md` files) under `root` into cards.                      |
-| [`agents`](#toolery.agents)(root, \*[, kind])                  | Harvest Claude Code subagent specs (`.claude/agents/*.md`) under `root`.                     |
-| [`packages`](#toolery.packages)(root, \*[, kind])                | Harvest Python packages (dirs with a `pyproject.toml`) under `root`.                         |
-| [`mcp`](#toolery.mcp)(source, \*[, kind])                   | Harvest configured MCP servers from an MCP config (`.mcp.json` or similar).                  |
-| [`lexical_search`](#toolery.lexical_search)(query, cards, \*[, limit]) | Rank `cards` against `query` by token overlap, with name/phrase boosts.                      |
-| [`make_server`](#toolery.make_server)(catalog, \*[, name])          | Build (but don't run) an MCP server exposing `catalog`'s search as one tool.                 |
-| [`search_tool`](#toolery.search_tool)(catalog)                      | Return a `search(query, limit=10)` function (an MCP-shaped tool) bound to `catalog`.         |
+| [`catalog`](#toolery.catalog)(\*sources[, search_backend])               | Build a [`Catalog`](#toolery.Catalog) from one or more sources.    |
+|-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------|
+| [`folder`](#toolery.folder)(root, \*[, kind, pattern])                  | Harvest markdown/text documents under `root` into cards.                                      |
+| [`skills`](#toolery.skills)(root, \*[, kind])                           | Harvest Claude Agent Skills (`SKILL.md` files) under `root` into cards.                       |
+| [`rules`](#toolery.rules)(root, \*[, kind, pattern, layer])            | Harvest the *rules* inside instruction files: one card per list item, paragraph or table row. |
+| [`agents`](#toolery.agents)(root, \*[, kind])                           | Harvest Claude Code subagent specs (`.claude/agents/*.md`) under `root`.                      |
+| [`packages`](#toolery.packages)(root, \*[, kind])                         | Harvest Python packages (dirs with a `pyproject.toml`) under `root`.                          |
+| [`mcp`](#toolery.mcp)(source, \*[, kind])                            | Harvest configured MCP servers from an MCP config (`.mcp.json` or similar).                   |
+| [`lexical_search`](#toolery.lexical_search)(query, cards, \*[, limit])          | Rank `cards` against `query` by token overlap, with name/phrase boosts.                       |
+| [`bm25_search`](#toolery.bm25_search)(query, cards, \*[, limit, k1, b, ...]) | Rank `cards` by Okapi BM25 over their text, with document frequencies from `cards`.           |
+| [`rule_search`](#toolery.rule_search)(query, cards, \*[, limit, k1, b, ...]) | Rank `cards` by Okapi BM25 over their text, with document frequencies from `cards`.           |
+| [`make_server`](#toolery.make_server)(catalog, \*[, name])                   | Build (but don't run) an MCP server exposing `catalog`'s search as one tool.                  |
+| [`search_tool`](#toolery.search_tool)(catalog)                               | Return a `search(query, limit=10)` function (an MCP-shaped tool) bound to `catalog`.          |
 
 ### Classes
 
@@ -107,14 +110,14 @@ All cards in the catalog.
 
 Mapping of `kind` to the number of cards of that kind.
 
-#### search(query, , limit=10)
+#### search(query, `*`, limit=10)
 
 Ranked `(card, score)` results for `query` via the search backend.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Card`](toolery.base.html.md#toolery.base.Card), [`float`](https://docs.python.org/3/builtins/functions.html#float)]]
 
-### *class* toolery.IrBackend(, name='toolery', embedder='default', mode='dense', persist=False, min_score=0.0)
+### *class* toolery.IrBackend(`*`, name='toolery', embedder='default', mode='dense', persist=False, min_score=0.0)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -138,7 +141,7 @@ Args (keyword-only):
   <br/>
   min_score: drop hits at or below this similarity (default 0.0).
 
-### *class* toolery.IrFederatedBackend(, name='toolery', embedder='default', mode='dense', min_score=None, max_k=None, persist=False)
+### *class* toolery.IrFederatedBackend(`*`, name='toolery', embedder='default', mode='dense', min_score=None, max_k=None, persist=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -169,12 +172,37 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 
 Callable protocol every search backend satisfies.
 
-### toolery.agents(root, , kind='agent')
+### toolery.agents(root, `*`, kind='agent')
 
 Harvest Claude Code subagent specs (`.claude/agents/*.md`) under `root`.
 
 Agent specs declare a YAML-frontmatter `name`; `.md` files without one are
 skipped. Pass a project root (finds `**/agents/*.md`) or an `agents` dir directly.
+
+### toolery.bm25_search(query, cards, \*, limit=10, k1=1.2, b=0.75, tokenize=<function subject_tokens>, text=<function <lambda>>)
+
+Rank `cards` by Okapi BM25 over their text, with document frequencies from `cards`.
+
+Use it over many short, similar cards (the rules of [`toolery.harvest.rules()`](toolery.harvest.html.md#toolery.harvest.rules),
+chunks, lines), where [`lexical_search()`](#toolery.lexical_search)’s plain overlap ranks a long card that
+repeats common words above the one short line that is about the query. Stopwords,
+including “rule”, are dropped and tokens lightly stemmed (`tokenize` is the seam);
+`text` picks what of a card is read ([`rule_search`](#toolery.rule_search) reads only the rule).
+Only cards that share a query token are returned. Document frequencies are computed
+from `cards` on each call (tokens are cached): about 0.1 s for 3,000 cards.
+
+```pycon
+>>> cards = [
+...     Card('a', 'rule', 'md', 'Never hard-wrap prose in Markdown files.'),
+...     Card('b', 'rule', 'md', 'Use headings in Markdown files and keep Markdown tidy.'),
+...     Card('c', 'rule', 'git', 'Never force-push to main.'),
+... ]
+>>> [c.id for c, _ in bm25_search('do we have a rule about wrapping markdown?', cards)]
+['a', 'b']
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Card`](toolery.base.html.md#toolery.base.Card), [`float`](https://docs.python.org/3/builtins/functions.html#float)]]
 
 ### toolery.catalog(\*sources, search_backend=<function lexical_search>)
 
@@ -192,7 +220,7 @@ cards (e.g. [`toolery.skills()`](#toolery.skills)), or bare [`Card`](toolery.bas
 * **Return type:**
   [`Catalog`](#toolery.Catalog)
 
-### toolery.folder(root, , kind='doc', pattern='\*\*/\*.md')
+### toolery.folder(root, `*`, kind='doc', pattern='\*\*/\*.md')
 
 Harvest markdown/text documents under `root` into cards.
 
@@ -204,7 +232,7 @@ by default via `**`).
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Card`](toolery.base.html.md#toolery.base.Card)]
 
-### toolery.lexical_search(query, cards, , limit=10)
+### toolery.lexical_search(query, cards, `*`, limit=10)
 
 Rank `cards` against `query` by token overlap, with name/phrase boosts.
 
@@ -224,22 +252,71 @@ yields nothing rather than noise.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Card`](toolery.base.html.md#toolery.base.Card), [`float`](https://docs.python.org/3/builtins/functions.html#float)]]
 
-### toolery.make_server(catalog, , name='toolery')
+### toolery.make_server(catalog, `*`, name='toolery')
 
 Build (but don’t run) an MCP server exposing `catalog`’s search as one tool.
 
-### toolery.mcp(source, , kind='mcp')
+### toolery.mcp(source, `*`, kind='mcp')
 
 Harvest configured MCP servers from an MCP config (`.mcp.json` or similar).
 
 `source` may be the config file itself or a directory containing a `.mcp.json`.
 
-### toolery.packages(root, , kind='package')
+### toolery.packages(root, `*`, kind='package')
 
 Harvest Python packages (dirs with a `pyproject.toml`) under `root`.
 
 Scans `root/pyproject.toml` and `root/*/pyproject.toml` (the common
 folder-of-packages layout); name/description come from the `[project]` table.
+
+### toolery.rule_search(query, cards, \*, limit=10, k1=1.2, b=0.75, tokenize=<function subject_tokens>, text=<function <lambda>>)
+
+Rank `cards` by Okapi BM25 over their text, with document frequencies from `cards`.
+
+Use it over many short, similar cards (the rules of [`toolery.harvest.rules()`](toolery.harvest.html.md#toolery.harvest.rules),
+chunks, lines), where [`lexical_search()`](#toolery.lexical_search)’s plain overlap ranks a long card that
+repeats common words above the one short line that is about the query. Stopwords,
+including “rule”, are dropped and tokens lightly stemmed (`tokenize` is the seam);
+`text` picks what of a card is read ([`rule_search`](#toolery.rule_search) reads only the rule).
+Only cards that share a query token are returned. Document frequencies are computed
+from `cards` on each call (tokens are cached): about 0.1 s for 3,000 cards.
+
+```pycon
+>>> cards = [
+...     Card('a', 'rule', 'md', 'Never hard-wrap prose in Markdown files.'),
+...     Card('b', 'rule', 'md', 'Use headings in Markdown files and keep Markdown tidy.'),
+...     Card('c', 'rule', 'git', 'Never force-push to main.'),
+... ]
+>>> [c.id for c, _ in bm25_search('do we have a rule about wrapping markdown?', cards)]
+['a', 'b']
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Card`](toolery.base.html.md#toolery.base.Card), [`float`](https://docs.python.org/3/builtins/functions.html#float)]]
+
+### toolery.rules(root, `*`, kind='rule', pattern='\*\*/SKILL.md', layer=None)
+
+Harvest the *rules* inside instruction files: one card per list item, paragraph or table row.
+
+Where [`skills()`](#toolery.skills) answers “which skill is about X?” from descriptions, this answers
+“do we have a rule about X, and where?” from the bodies. `root` is a folder (files
+whose name matches `pattern`’s last part, by default every `SKILL.md` below it,
+following symlinked folders and skipping `SKIP_DIRS`) or one file (a `CLAUDE.md`, an
+`AGENTS.md`). Each card’s `name` is the owner (the skill’s `name`, else its folder;
+`parent/file` for other files), its `description` the rule’s text (search rules with
+[`toolery.search.rule_search`](toolery.search.html.md#toolery.search.rule_search), which reads only that), its `tags` the heading
+path, and its `extra` holds `owner`, `path`, `line`, `heading`, and when
+present `rule_id` (a leading, set-off stable ID: `TR-3:`, `**TR-3**`),
+`overrides` (a tuple of the core rule IDs an `Overrides TR-3: ...` line replaces),
+`specialises` (the core skill named in the frontmatter’s `metadata`) and `layer`
+(the caller’s label for this root, e.g. `core` or a client’s name).
+
+Card ids are unique within one call: `[layer/]owner:TR-3` for a rule with an ID (a
+repeated ID gets `#2`), else `[layer/]owner:L<line>`, which is positional and moves
+when the file above it changes.
+
+* **Return type:**
+  [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Card`](toolery.base.html.md#toolery.base.Card)]
 
 ### toolery.search_tool(catalog)
 
@@ -247,9 +324,12 @@ Return a `search(query, limit=10)` function (an MCP-shaped tool) bound to `catal
 
 Its signature and docstring become the MCP tool schema and description.
 
-### toolery.skills(root, , kind='skill')
+### toolery.skills(root, `*`, kind='skill')
 
 Harvest Claude Agent Skills (`SKILL.md` files) under `root` into cards.
+
+Symlinked skill folders are followed (skill homes are mostly symlinks into their repos)
+and bins, version control and environments (`SKIP_DIRS`) skipped.
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Card`](toolery.base.html.md#toolery.base.Card)]
