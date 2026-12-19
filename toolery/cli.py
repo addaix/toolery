@@ -55,16 +55,22 @@ def skills(root, query="", *, limit=10):
     _browse(harvest.skills, root, query, limit)
 
 
-def rules(query, *roots, limit=10):
+def rules(query, *roots, limit=10, pattern="**/SKILL.md"):
     """Find the rules about QUERY inside the instruction files under ROOTS (SKILL.md folders, CLAUDE.md files).
 
     Answers "do we have a rule about X?": one line per rule, its owner and file:line.
+    PATTERN picks the files in folder roots (e.g. "**/AGENTS.md").
     """
-    from . import harvest
-    from .search import bm25_search
+    import sys
 
-    cards = [c for root in roots for c in harvest.rules(root)]
-    for card, score in bm25_search(query, cards, limit=limit):
+    from . import harvest
+    from .search import rule_search
+
+    if not roots:
+        print("Error: name the roots to search (skill folders or instruction files)", file=sys.stderr)
+        sys.exit(2)
+    cards = [c for root in roots for c in harvest.rules(root, pattern=pattern)]
+    for card, score in rule_search(query, cards, limit=limit):
         print(f"{score:6.2f}  {card.id}  {card.description[:100]}")
         print(f"        {card.source_uri}")
 

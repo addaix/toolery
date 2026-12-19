@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Sequence
+from functools import lru_cache, partial
 from typing import Protocol, runtime_checkable
 
 from .base import Card
@@ -106,13 +107,32 @@ def _stem(token: str) -> str:
     return t
 
 
+def _fold(text: str) -> str:
+    """Lowercase, accents dropped, so French or German rules tokenize whole.
+
+    >>> _fold("Réservation à l'hôtel")
+    "reservation a l'hotel"
+    """
+    import unicodedata
+
+    decomposed = unicodedata.normalize("NFKD", text.lower())
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+@lru_cache(maxsize=65536)
+def _subject_tokens(text: str, stopwords: frozenset) -> tuple[str, ...]:
+    return tuple(_stem(t) for t in _WORD.findall(_fold(text)) if t not in stopwords)
+
+
 def subject_tokens(text: str, *, stopwords: frozenset = STOPWORDS) -> list[str]:
-    """The stemmed tokens of ``text`` that carry a subject.
+    """The stemmed tokens of ``text`` that carry a subject (cached per text).
 
     >>> subject_tokens('Do we have a rule about hard-wrapping Markdown?')
     ['hard', 'wrap', 'markdown']
+    >>> subject_tokens('Réservation à l’hôtel')
+    ['reservation', 'l', 'hotel']
     """
-    return [_stem(t) for t in _tokens(text) if t not in stopwords]
+    return list(_subject_tokens(text, stopwords))
 
 
 def bm25_search(
@@ -123,14 +143,17 @@ def bm25_search(
     k1: float = 1.2,
     b: float = 0.75,
     tokenize=subject_tokens,
+    text=lambda card: card.text,
 ) -> list[tuple[Card, float]]:
     """Rank ``cards`` by Okapi BM25 over their text, with document frequencies from ``cards``.
 
     Use it over many short, similar cards (the rules of :func:`toolery.harvest.rules`,
     chunks, lines), where :func:`lexical_search`'s plain overlap ranks a long card that
     repeats common words above the one short line that is about the query. Stopwords,
-    including "rule", are dropped and tokens lightly stemmed (``tokenize`` is the seam).
-    Only cards that share a query token are returned.
+    including "rule", are dropped and tokens lightly stemmed (``tokenize`` is the seam);
+    ``text`` picks what of a card is read (:data:`rule_search` reads only the rule).
+    Only cards that share a query token are returned. Document frequencies are computed
+    from ``cards`` on each call (tokens are cached): about 0.1 s for 3,000 cards.
 
     >>> cards = [
     ...     Card('a', 'rule', 'md', 'Never hard-wrap prose in Markdown files.'),
@@ -146,7 +169,7 @@ def bm25_search(
     q = list(dict.fromkeys(tokenize(query)))
     if not q or not cards:
         return []
-    docs = [tokenize(c.text) for c in cards]
+    docs = [tokenize(text(c)) for c in cards]
     n = len(docs)
     avgdl = sum(map(len, docs)) / n or 1.0
     df: dict[str, int] = {}
@@ -167,3 +190,8 @@ def bm25_search(
         scored.append((card, score))
     scored.sort(key=lambda cs: (-cs[1], cs[0].id))
     return scored[:limit]
+
+
+rule_search = partial(bm25_search, text=lambda card: card.description)
+"""BM25 over a rule card's own text, not its owner's name or headings, which every rule of a
+skill shares (a ``search_backend`` for :func:`toolery.harvest.rules` cards)."""
