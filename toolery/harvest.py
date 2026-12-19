@@ -113,7 +113,7 @@ def skills(root, *, kind: str = "skill") -> Iterator[Card]:
     """Harvest Claude Agent Skills (``SKILL.md`` files) under ``root`` into cards.
 
     Symlinked skill folders are followed (skill homes are mostly symlinks into their repos)
-    and hidden folders (``.trash``, ``.git``) skipped.
+    and bins, version control and environments (:data:`SKIP_DIRS`) skipped.
     """
     root = Path(root).expanduser()
     for skill_md in _walk(root, "SKILL.md"):
@@ -352,9 +352,16 @@ def _rule_units(body: str, *, first_line: int = 1) -> Iterator[tuple[int, list[s
         yield u
 
 
-def _walk(root: Path, pattern: str) -> Iterator[Path]:
+SKIP_DIRS = frozenset(
+    {".git", ".trash", ".Trash", ".venv", "venv", "node_modules", "__pycache__", ".tox",
+     ".mypy_cache", ".pytest_cache", ".ruff_cache", "worktrees", ".worktrees"}
+)  # fmt: skip
+"""Folders never walked: version control, bins, environments, caches, worktree copies."""
+
+
+def _walk(root: Path, pattern: str, *, skip=SKIP_DIRS) -> Iterator[Path]:
     """Files under ``root`` whose name matches ``pattern``'s last part, following symlinked
-    folders (skill homes are mostly symlinks), skipping hidden folders, each real file once."""
+    folders (skill homes are mostly symlinks), skipping ``skip`` folders, each real file once."""
     import fnmatch
 
     name_glob = pattern.rsplit("/", 1)[-1]
@@ -366,7 +373,7 @@ def _walk(root: Path, pattern: str) -> Iterator[Path]:
             dirnames[:] = []
             continue
         seen_dirs.add(real)
-        dirnames[:] = sorted(d for d in dirnames if not d.startswith("."))
+        dirnames[:] = sorted(d for d in dirnames if d not in skip)
         for f in sorted(filenames):
             if fnmatch.fnmatch(f, name_glob):
                 path = Path(dirpath) / f
@@ -398,7 +405,7 @@ def rules(
     Where :func:`skills` answers "which skill is about X?" from descriptions, this answers
     "do we have a rule about X, and where?" from the bodies. ``root`` is a folder (files
     whose name matches ``pattern``'s last part, by default every ``SKILL.md`` below it,
-    following symlinked folders and skipping hidden ones) or one file (a ``CLAUDE.md``, an
+    following symlinked folders and skipping :data:`SKIP_DIRS`) or one file (a ``CLAUDE.md``, an
     ``AGENTS.md``). Each card's ``name`` is the owner (the skill's ``name``, else its folder;
     ``parent/file`` for other files), its ``description`` the rule's text (search rules with
     :data:`toolery.search.rule_search`, which reads only that), its ``tags`` the heading

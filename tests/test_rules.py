@@ -85,7 +85,7 @@ def test_two_roots_and_repeated_ids_lose_no_card(tmp_path):
     assert {c.id for c in cards} >= {"core/a/CLAUDE.md:TR-1", "core/a/CLAUDE.md:TR-1#2", "acme/b/CLAUDE.md:TR-1"}
 
 
-def test_symlinked_skill_folders_are_followed_hidden_ones_skipped(tmp_path):
+def test_symlinked_skill_folders_are_followed_bins_skipped(tmp_path):
     real = tmp_path / "repo" / "dates"
     real.mkdir(parents=True)
     (real / "SKILL.md").write_text("---\nname: dates\n---\n- Check dates.\n")
@@ -93,10 +93,12 @@ def test_symlinked_skill_folders_are_followed_hidden_ones_skipped(tmp_path):
     (home / ".trash" / "old").mkdir(parents=True)
     (home / ".trash" / "old" / "SKILL.md").write_text("---\nname: old\n---\n- Gone.\n")
     os.symlink(real, home / "dates")
-    assert [c.name for c in rules(home)] == ["dates"]
+    (home / ".claude" / "skills" / "maps").mkdir(parents=True)  # a project's hidden skills folder is walked
+    (home / ".claude" / "skills" / "maps" / "SKILL.md").write_text("---\nname: maps\n---\n- Check maps.\n")
+    assert sorted(c.name for c in rules(home)) == ["dates", "maps"]
     from toolery import skills
 
-    assert [c.name for c in skills(home)] == ["dates"]
+    assert sorted(c.name for c in skills(home)) == ["dates", "maps"]
 
 
 def test_fences_ids_overrides_and_offsets():
