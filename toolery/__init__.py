@@ -21,10 +21,10 @@ same seam).
 from . import contrib
 from .base import Card
 from .catalog import Catalog, catalog
-from .harvest import agents, folder, mcp, packages, skills
+from .harvest import agents, folder, mcp, packages, rules, skills
 from .ir_backend import IrBackend, IrFederatedBackend
 from .mcp_server import make_server, search_tool
-from .search import SearchBackend, lexical_search
+from .search import SearchBackend, bm25_search, lexical_search, rule_search
 
 from importlib.metadata import PackageNotFoundError as _PkgNotFound
 from importlib.metadata import version as _pkg_version
@@ -40,10 +40,13 @@ __all__ = [
     "catalog",
     "folder",
     "skills",
+    "rules",
     "agents",
     "packages",
     "mcp",
     "lexical_search",
+    "bm25_search",
+    "rule_search",
     "SearchBackend",
     "IrBackend",
     "IrFederatedBackend",

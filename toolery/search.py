@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Sequence
+from functools import lru_cache, partial
 from typing import Protocol, runtime_checkable
 
 from .base import Card
@@ -71,3 +72,126 @@ def lexical_search(
         scored.append((card, score))
     scored.sort(key=lambda cs: (cs[1], cs[0].name), reverse=True)
     return scored[:limit]
+
+
+# --- BM25: for many small, similar cards (rules, lines, chunks) ------------------------
+
+STOPWORDS = frozenset(
+    "a an and are as at be but by can do does for from has have how i if in into is it its"
+    " me my no not of on or our so than that the their them then there these they this to"
+    " was we were what when where which who why will with you your about any rule rules"
+    " there's".split()
+)
+"""Words that carry no subject. "rule" is one of them: in "do we have a rule about X?" only X matters."""
+
+
+def _stem(token: str) -> str:
+    """A deliberately crude suffix stripper, so "wrapped", "wraps" and "wrapping" meet.
+
+    >>> [_stem(t) for t in ['wrapped', 'wraps', 'wrapping', 'dates', 'dated', 'route', 'routing', 'bus', 'class']]
+    ['wrap', 'wrap', 'wrap', 'dat', 'dat', 'rout', 'rout', 'bus', 'clas']
+    """
+    t = token
+    if len(t) > 5 and t.endswith("ing"):
+        t = t[:-3]
+    elif len(t) > 4 and t.endswith("ed"):
+        t = t[:-2]
+    elif len(t) > 4 and t.endswith("es") and t[:-2].endswith(("s", "x", "z", "ch", "sh")):
+        t = t[:-2]
+    elif len(t) > 3 and t.endswith("s") and not t.endswith(("ss", "us", "is")):
+        t = t[:-1]
+    if len(t) > 3 and t[-1] == t[-2]:
+        t = t[:-1]
+    if len(t) > 3 and t.endswith("e"):
+        t = t[:-1]
+    return t
+
+
+def _fold(text: str) -> str:
+    """Lowercase, accents dropped, so French or German rules tokenize whole.
+
+    >>> _fold("Réservation à l'hôtel")
+    "reservation a l'hotel"
+    """
+    import unicodedata
+
+    decomposed = unicodedata.normalize("NFKD", text.lower())
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+@lru_cache(maxsize=65536)
+def _subject_tokens(text: str, stopwords: frozenset) -> tuple[str, ...]:
+    return tuple(_stem(t) for t in _WORD.findall(_fold(text)) if t not in stopwords)
+
+
+def subject_tokens(text: str, *, stopwords: frozenset = STOPWORDS) -> list[str]:
+    """The stemmed tokens of ``text`` that carry a subject (cached per text).
+
+    >>> subject_tokens('Do we have a rule about hard-wrapping Markdown?')
+    ['hard', 'wrap', 'markdown']
+    >>> subject_tokens('Réservation à l’hôtel')
+    ['reservation', 'l', 'hotel']
+    """
+    return list(_subject_tokens(text, stopwords))
+
+
+def bm25_search(
+    query: str,
+    cards: Iterable[Card],
+    *,
+    limit: int = 10,
+    k1: float = 1.2,
+    b: float = 0.75,
+    tokenize=subject_tokens,
+    text=lambda card: card.text,
+) -> list[tuple[Card, float]]:
+    """Rank ``cards`` by Okapi BM25 over their text, with document frequencies from ``cards``.
+
+    Use it over many short, similar cards (the rules of :func:`toolery.harvest.rules`,
+    chunks, lines), where :func:`lexical_search`'s plain overlap ranks a long card that
+    repeats common words above the one short line that is about the query. Stopwords,
+    including "rule", are dropped and tokens lightly stemmed (``tokenize`` is the seam);
+    ``text`` picks what of a card is read (:data:`rule_search` reads only the rule).
+    Only cards that share a query token are returned. Document frequencies are computed
+    from ``cards`` on each call (tokens are cached): about 0.1 s for 3,000 cards.
+
+    >>> cards = [
+    ...     Card('a', 'rule', 'md', 'Never hard-wrap prose in Markdown files.'),
+    ...     Card('b', 'rule', 'md', 'Use headings in Markdown files and keep Markdown tidy.'),
+    ...     Card('c', 'rule', 'git', 'Never force-push to main.'),
+    ... ]
+    >>> [c.id for c, _ in bm25_search('do we have a rule about wrapping markdown?', cards)]
+    ['a', 'b']
+    """
+    import math
+
+    cards = list(cards)
+    q = list(dict.fromkeys(tokenize(query)))
+    if not q or not cards:
+        return []
+    docs = [tokenize(text(c)) for c in cards]
+    n = len(docs)
+    avgdl = sum(map(len, docs)) / n or 1.0
+    df: dict[str, int] = {}
+    for toks in docs:
+        for t in set(toks):
+            df[t] = df.get(t, 0) + 1
+    idf = {t: math.log(1 + (n - df.get(t, 0) + 0.5) / (df.get(t, 0) + 0.5)) for t in q}
+    scored: list[tuple[Card, float]] = []
+    for card, toks in zip(cards, docs):
+        tf: dict[str, int] = {}
+        for t in toks:
+            if t in idf:
+                tf[t] = tf.get(t, 0) + 1
+        if not tf:
+            continue
+        norm = k1 * (1 - b + b * len(toks) / avgdl)
+        score = sum(idf[t] * f * (k1 + 1) / (f + norm) for t, f in tf.items())
+        scored.append((card, score))
+    scored.sort(key=lambda cs: (-cs[1], cs[0].id))
+    return scored[:limit]
+
+
+rule_search = partial(bm25_search, text=lambda card: card.description)
+"""BM25 over a rule card's own text, not its owner's name or headings, which every rule of a
+skill shares (a ``search_backend`` for :func:`toolery.harvest.rules` cards)."""

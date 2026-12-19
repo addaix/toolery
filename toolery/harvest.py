@@ -12,8 +12,9 @@ another generator that yields ``Card`` s — nothing else in the stack changes.
 
 from __future__ import annotations
 
+import os
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 
 from .base import Card
@@ -109,9 +110,13 @@ def folder(root, *, kind: str = "doc", pattern: str = "**/*.md") -> Iterator[Car
 
 
 def skills(root, *, kind: str = "skill") -> Iterator[Card]:
-    """Harvest Claude Agent Skills (``SKILL.md`` files) under ``root`` into cards."""
+    """Harvest Claude Agent Skills (``SKILL.md`` files) under ``root`` into cards.
+
+    Symlinked skill folders are followed (skill homes are mostly symlinks into their repos)
+    and bins, version control and environments (:data:`SKIP_DIRS`) skipped.
+    """
     root = Path(root).expanduser()
-    for skill_md in sorted(root.rglob("SKILL.md")):
+    for skill_md in _walk(root, "SKILL.md"):
         try:
             meta, _ = _parse_frontmatter(skill_md.read_text(errors="ignore"))
         except OSError:
@@ -251,3 +256,205 @@ def mcp(source, *, kind="mcp"):
             source_uri=str(path),
             content_ref=str(path),
         )
+
+
+# --- rules: the units of guidance *inside* instruction files --------------------------
+
+_ID = r"[A-Z][A-Z0-9]{0,7}(?:-[A-Z][A-Z0-9]{0,7})*-\d{1,3}[a-z]?"
+# A rule ID leads its unit and is set off: "TR-3:", "**TR-3**", "TR-3 —", "`TR-3`" (never "UTF-8 everywhere").
+_RULE_ID = re.compile(rf"^(?:\*\*|`)?({_ID})(?:\*\*|`)?(?:\s*[:.—–]|\s+-\s|\*\*|`)")
+_OVERRIDES = re.compile(rf"\b[Oo]verrides\s*:?\s*((?:[`*]*{_ID}[`*]*(?:\s*(?:,|and|&)\s*)?)+)")
+_ID_IN = re.compile(_ID)
+_LIST_ITEM = re.compile(r"^(\s*)(?:[-*+]|\d+[.)])\s+")
+_TABLE_SEP = re.compile(r"^\s*\|?\s*:?-{2,}")
+_HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
+_THEMATIC = re.compile(r"^\s*([-*_=])(\s*\1){2,}\s*$")
+_FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
+_SPECIALISES = re.compile(r"\bspeciali[sz]es\s*:\s*\[?\s*-?\s*['\"]?([A-Za-z0-9_.:-]+)")
+
+
+def _rule_units(body: str, *, first_line: int = 1) -> Iterator[tuple[int, list[str], str]]:
+    """Split a markdown body into ``(line_number, heading_path, text)`` guidance units.
+
+    A unit is a list item (with its continuation lines), a paragraph, or a table body
+    row. Not units: fenced code (closed only by a fence of the same character, at least as
+    long), headings (they become the path of the units under them), table header and
+    separator rows, thematic breaks, HTML comments. A blockquote's ``>`` is dropped.
+
+    >>> body = "# A\\n\\nIntro line.\\n\\n## B\\n\\n- one\\n  more\\n- two\\n\\n```\\ncode\\n```\\n---\\n"
+    >>> [(n, h, t) for n, h, t in _rule_units(body)]
+    [(3, ['A'], 'Intro line.'), (7, ['A', 'B'], 'one more'), (9, ['A', 'B'], 'two')]
+    """
+    headings: list[tuple[int, str]] = []
+    unit: list[str] = []
+    start = 0
+    fence: str | None = None
+    in_comment = False
+    table_rows_seen = 0
+
+    def flush():
+        nonlocal unit
+        text = " ".join(s.strip() for s in unit).strip()
+        unit = []
+        return (start, [h for _, h in headings], text) if text else None
+
+    for offset, raw in enumerate(body.split("\n")):
+        n = first_line + offset
+        line = raw.rstrip("\r")
+        if fence is None and (m := _FENCE.match(line)):
+            if u := flush():
+                yield u
+            fence = m.group(1)
+            continue
+        if fence is not None:
+            m = _FENCE.match(line)
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not line.strip()[len(m.group(1)):].strip():
+                fence = None
+            continue
+        stripped = line.strip()
+        if in_comment or stripped.startswith("<!--"):
+            in_comment = "-->" not in stripped
+            continue
+        while stripped.startswith(">"):
+            stripped = stripped[1:].strip()
+            line = stripped
+        if m := _HEADING.match(stripped):
+            if u := flush():
+                yield u
+            level = len(m.group(1))
+            headings = [(lv, h) for lv, h in headings if lv < level]
+            headings.append((level, m.group(2).strip().strip("#").strip()))
+            table_rows_seen = 0
+            continue
+        if not stripped or _THEMATIC.match(stripped):
+            if u := flush():
+                yield u
+            table_rows_seen = 0
+            continue
+        if stripped.startswith("|"):
+            if u := flush():
+                yield u
+            table_rows_seen += 1
+            if table_rows_seen == 1 or _TABLE_SEP.match(stripped):
+                continue  # header row, separator row
+            cells = [c.strip() for c in stripped.strip("|").split("|")]
+            yield (n, [h for _, h in headings], " | ".join(c for c in cells if c))
+            continue
+        if m := _LIST_ITEM.match(line):
+            if u := flush():
+                yield u
+            start, unit = n, [line[m.end():]]
+            continue
+        if not unit:
+            start = n
+        unit.append(stripped)
+    if u := flush():
+        yield u
+
+
+SKIP_DIRS = frozenset(
+    {".git", ".trash", ".Trash", ".venv", "venv", "node_modules", "__pycache__", ".tox",
+     ".mypy_cache", ".pytest_cache", ".ruff_cache", "worktrees", ".worktrees"}
+)  # fmt: skip
+"""Folders never walked: version control, bins, environments, caches, worktree copies."""
+
+
+def _walk(root: Path, pattern: str, *, skip=SKIP_DIRS) -> Iterator[Path]:
+    """Files under ``root`` whose name matches ``pattern``'s last part, following symlinked
+    folders (skill homes are mostly symlinks), skipping ``skip`` folders, each real file once."""
+    import fnmatch
+
+    name_glob = pattern.rsplit("/", 1)[-1]
+    seen_dirs: set[str] = set()
+    seen_files: set[str] = set()
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=True):
+        real = os.path.realpath(dirpath)
+        if real in seen_dirs:
+            dirnames[:] = []
+            continue
+        seen_dirs.add(real)
+        dirnames[:] = sorted(d for d in dirnames if d not in skip)
+        for f in sorted(filenames):
+            if fnmatch.fnmatch(f, name_glob):
+                path = Path(dirpath) / f
+                rp = os.path.realpath(path)
+                if rp not in seen_files:
+                    seen_files.add(rp)
+                    yield path
+
+
+def _owner_of(path: Path, meta: Mapping) -> str:
+    """The name a rule's owner goes by: the skill's ``name``, else its folder; for any other
+    file, its parent folder and name (``proj/CLAUDE.md``), so two ``CLAUDE.md`` differ."""
+    if meta.get("name"):
+        return meta["name"].strip("'\"")
+    if path.name == "SKILL.md":
+        return path.parent.name
+    return f"{path.parent.name}/{path.name}" if path.parent.name else path.name
+
+
+def rules(
+    root,
+    *,
+    kind: str = "rule",
+    pattern: str = "**/SKILL.md",
+    layer: str | None = None,
+) -> Iterator[Card]:
+    """Harvest the *rules* inside instruction files: one card per list item, paragraph or table row.
+
+    Where :func:`skills` answers "which skill is about X?" from descriptions, this answers
+    "do we have a rule about X, and where?" from the bodies. ``root`` is a folder (files
+    whose name matches ``pattern``'s last part, by default every ``SKILL.md`` below it,
+    following symlinked folders and skipping :data:`SKIP_DIRS`) or one file (a ``CLAUDE.md``, an
+    ``AGENTS.md``). Each card's ``name`` is the owner (the skill's ``name``, else its folder;
+    ``parent/file`` for other files), its ``description`` the rule's text (search rules with
+    :data:`toolery.search.rule_search`, which reads only that), its ``tags`` the heading
+    path, and its ``extra`` holds ``owner``, ``path``, ``line``, ``heading``, and when
+    present ``rule_id`` (a leading, set-off stable ID: ``TR-3:``, ``**TR-3**``),
+    ``overrides`` (a tuple of the core rule IDs an ``Overrides TR-3: ...`` line replaces),
+    ``specialises`` (the core skill named in the frontmatter's ``metadata``) and ``layer``
+    (the caller's label for this root, e.g. ``core`` or a client's name).
+
+    Card ids are unique within one call: ``[layer/]owner:TR-3`` for a rule with an ID (a
+    repeated ID gets ``#2``), else ``[layer/]owner:L<line>``, which is positional and moves
+    when the file above it changes.
+    """
+    root = Path(root).expanduser()
+    files = [root] if root.is_file() else list(_walk(root, pattern))
+    seen: dict[str, int] = {}
+    for path in files:
+        try:
+            text = path.read_text(encoding="utf-8-sig", errors="ignore")
+        except OSError:
+            continue
+        meta, body = _parse_frontmatter(text)
+        if not any(k in meta for k in ("name", "description", "metadata")):
+            meta, body = {}, text  # a leading thematic break, not frontmatter
+        first_line = text[: len(text) - len(body)].count("\n") + 1 if body is not text else 1
+        owner = _owner_of(path, meta)
+        prefix = f"{layer}/{owner}" if layer else owner
+        common = {"owner": owner, "path": str(path)}
+        if spec := _SPECIALISES.search(meta.get("metadata", "")):
+            common["specialises"] = spec.group(1)
+        if layer:
+            common["layer"] = layer
+        for line, heading, unit in _rule_units(body, first_line=first_line):
+            extra = dict(common, line=line, heading=" > ".join(heading))
+            if m := _RULE_ID.match(unit):
+                extra["rule_id"] = m.group(1)
+            if m := _OVERRIDES.search(unit):
+                extra["overrides"] = tuple(_ID_IN.findall(m.group(1)))
+            cid = f"{prefix}:{extra.get('rule_id') or f'L{line}'}"
+            seen[cid] = seen.get(cid, 0) + 1
+            if seen[cid] > 1:
+                cid = f"{cid}#{seen[cid]}"
+            yield Card(
+                id=cid,
+                kind=kind,
+                name=owner,
+                description=unit,
+                tags=tuple(heading),
+                source_uri=f"{path}:{line}",
+                content_ref=str(path),
+                extra=extra,
+            )

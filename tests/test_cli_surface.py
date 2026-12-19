@@ -27,6 +27,7 @@ from toolery import __main__ as toolery_main
 COMMANDS = (
     "search",
     "skills",
+    "rules",
     "agents",
     "packages",
     "discover",
