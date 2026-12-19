@@ -370,7 +370,9 @@ SKIP_DIRS = frozenset(
 
 def _walk(root: Path, pattern: str, *, skip=SKIP_DIRS) -> Iterator[Path]:
     """Files under ``root`` whose name matches ``pattern``'s last part, following symlinked
-    folders (skill homes are mostly symlinks), skipping ``skip`` folders, each real file once."""
+    folders (skill homes are mostly symlinks), skipping ``skip`` folders, each real file once.
+    For ``SKILL.md`` it stops below a folder that holds one: a ``SKILL.md`` inside a skill
+    (an example, a test fixture) is not a skill, as Claude Code agrees."""
     import fnmatch
 
     name_glob = pattern.rsplit("/", 1)[-1]
@@ -383,6 +385,8 @@ def _walk(root: Path, pattern: str, *, skip=SKIP_DIRS) -> Iterator[Path]:
             continue
         seen_dirs.add(real)
         dirnames[:] = sorted(d for d in dirnames if d not in skip)
+        if name_glob == "SKILL.md" and "SKILL.md" in filenames:
+            dirnames[:] = []  # a skill's own folders (references, examples, fixtures) hold no skills
         for f in sorted(filenames):
             if fnmatch.fnmatch(f, name_glob):
                 path = Path(dirpath) / f

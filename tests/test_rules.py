@@ -126,3 +126,14 @@ def test_rule_search_reads_the_rule_not_the_owner_name():
     a = Card("a", "rule", "markdown-style", "Prefer short sentences.", tags=("Markdown style",))
     b = Card("b", "rule", "writing", "Never hard-wrap Markdown prose.")
     assert [c.id for c, _ in rule_search("markdown", [a, b])] == ["b"]
+
+
+def test_a_skill_md_inside_a_skill_is_not_a_skill(tmp_path):
+    from toolery import skills
+
+    outer = tmp_path / "triage"
+    (outer / "references" / "fixture" / "fake").mkdir(parents=True)
+    (outer / "SKILL.md").write_text("---\nname: triage\n---\n- Real rule.\n")
+    (outer / "references" / "fixture" / "fake" / "SKILL.md").write_text("---\nname: fake\n---\n- Fixture rule.\n")
+    assert {c.name for c in rules(tmp_path)} == {"triage"}
+    assert [c.name for c in skills(tmp_path)] == ["triage"]
