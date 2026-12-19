@@ -1,32 +1,34 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-19T11:49:03Z",
+  "built_at": "2026-12-19T12:02:40Z",
   "package": {
     "name": "toolery",
-    "version": "0.0.11",
+    "version": "0.0.13",
     "display_name": "toolery",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "fdb291b60fe8ed8b96c6d003570690d31fcbfa7a",
-    "short_commit": "fdb291b",
+    "commit": "5c9216c0109d09a73c3ebef38cb1590ed1b829ad",
+    "short_commit": "5c9216c",
     "branch": "main",
-    "tags": [],
+    "tags": [
+      "0.0.13"
+    ],
     "dirty": false,
     "remote_url": "https://github.com/addaix/toolery",
-    "commit_url": "https://github.com/addaix/toolery/commit/fdb291b60fe8ed8b96c6d003570690d31fcbfa7a",
+    "commit_url": "https://github.com/addaix/toolery/commit/5c9216c0109d09a73c3ebef38cb1590ed1b829ad",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/toolery",
-    "sha": "fdb291b60fe8ed8b96c6d003570690d31fcbfa7a",
+    "sha": "fa7a731ae4c9b777b9b8d89209736f68ffa0ef2c",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "50483531869",
-    "run_url": "https://github.com/addaix/toolery/actions/runs/50483531869",
+    "run_id": "50484745377",
+    "run_url": "https://github.com/addaix/toolery/actions/runs/50484745377",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,11 +62,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.11",
+    "latest": "0.0.13",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/toolery && cd toolery\ngit checkout fdb291b60fe8ed8b96c6d003570690d31fcbfa7a\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/toolery && cd toolery\ngit checkout 5c9216c0109d09a73c3ebef38cb1590ed1b829ad\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,
