@@ -263,7 +263,9 @@ def mcp(source, *, kind="mcp"):
 _ID = r"[A-Z][A-Z0-9]{0,7}(?:-[A-Z][A-Z0-9]{0,7})*-\d{1,3}[a-z]?"
 # A rule ID leads its unit and is set off: "TR-3:", "**TR-3**", "TR-3 —", "`TR-3`" (never "UTF-8 everywhere").
 _RULE_ID = re.compile(rf"^(?:\*\*|`)?({_ID})(?:\*\*|`)?(?:\s*[:.—–]|\s+-\s|\*\*|`)")
-_OVERRIDES = re.compile(rf"\b[Oo]verrides\s*:?\s*((?:[`*]*{_ID}[`*]*(?:\s*(?:,|and|&)\s*)?)+)")
+_OVERRIDES = re.compile(
+    rf"\b[Oo]verrides\s*:?\s*((?:[`*]*{_ID}[`*]*(?:\s*(?:,|and|&)\s*)?)+)"
+)
 _ID_IN = re.compile(_ID)
 _LIST_ITEM = re.compile(r"^(\s*)(?:[-*+]|\d+[.)])\s+")
 _TABLE_SEP = re.compile(r"^\s*\|?\s*:?-{2,}")
@@ -273,7 +275,9 @@ _FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 _SPECIALISES = re.compile(r"\bspeciali[sz]es\s*:\s*\[?\s*-?\s*['\"]?([A-Za-z0-9_.:-]+)")
 
 
-def _rule_units(body: str, *, first_line: int = 1) -> Iterator[tuple[int, list[str], str]]:
+def _rule_units(
+    body: str, *, first_line: int = 1
+) -> Iterator[tuple[int, list[str], str]]:
     """Split a markdown body into ``(line_number, heading_path, text)`` guidance units.
 
     A unit is a list item (with its continuation lines), a paragraph, or a table body
@@ -308,7 +312,12 @@ def _rule_units(body: str, *, first_line: int = 1) -> Iterator[tuple[int, list[s
             continue
         if fence is not None:
             m = _FENCE.match(line)
-            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not line.strip()[len(m.group(1)):].strip():
+            if (
+                m
+                and m.group(1)[0] == fence[0]
+                and len(m.group(1)) >= len(fence)
+                and not line.strip()[len(m.group(1)) :].strip()
+            ):
                 fence = None
             continue
         stripped = line.strip()
@@ -343,7 +352,7 @@ def _rule_units(body: str, *, first_line: int = 1) -> Iterator[tuple[int, list[s
         if m := _LIST_ITEM.match(line):
             if u := flush():
                 yield u
-            start, unit = n, [line[m.end():]]
+            start, unit = n, [line[m.end() :]]
             continue
         if not unit:
             start = n
@@ -430,7 +439,9 @@ def rules(
         meta, body = _parse_frontmatter(text)
         if not any(k in meta for k in ("name", "description", "metadata")):
             meta, body = {}, text  # a leading thematic break, not frontmatter
-        first_line = text[: len(text) - len(body)].count("\n") + 1 if body is not text else 1
+        first_line = (
+            text[: len(text) - len(body)].count("\n") + 1 if body is not text else 1
+        )
         owner = _owner_of(path, meta)
         prefix = f"{layer}/{owner}" if layer else owner
         common = {"owner": owner, "path": str(path)}

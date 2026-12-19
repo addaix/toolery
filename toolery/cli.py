@@ -67,7 +67,10 @@ def rules(query, *roots, limit=10, pattern="**/SKILL.md"):
     from .search import rule_search
 
     if not roots:
-        print("Error: name the roots to search (skill folders or instruction files)", file=sys.stderr)
+        print(
+            "Error: name the roots to search (skill folders or instruction files)",
+            file=sys.stderr,
+        )
         sys.exit(2)
     cards = [c for root in roots for c in harvest.rules(root, pattern=pattern)]
     for card, score in rule_search(query, cards, limit=limit):
@@ -185,7 +188,17 @@ def serve(config=None, *, http=False, name="toolery"):
     _serve(cat, name=name, transport="http" if http else "stdio")
 
 
-_dispatch_funcs = [search, skills, rules, agents, packages, discover, mine, index, serve]
+_dispatch_funcs = [
+    search,
+    skills,
+    rules,
+    agents,
+    packages,
+    discover,
+    mine,
+    index,
+    serve,
+]
 
 
 def main():

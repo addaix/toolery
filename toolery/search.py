@@ -96,7 +96,9 @@ def _stem(token: str) -> str:
         t = t[:-3]
     elif len(t) > 4 and t.endswith("ed"):
         t = t[:-2]
-    elif len(t) > 4 and t.endswith("es") and t[:-2].endswith(("s", "x", "z", "ch", "sh")):
+    elif (
+        len(t) > 4 and t.endswith("es") and t[:-2].endswith(("s", "x", "z", "ch", "sh"))
+    ):
         t = t[:-2]
     elif len(t) > 3 and t.endswith("s") and not t.endswith(("ss", "us", "is")):
         t = t[:-1]
