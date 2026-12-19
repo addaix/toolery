@@ -55,6 +55,20 @@ def skills(root, query="", *, limit=10):
     _browse(harvest.skills, root, query, limit)
 
 
+def rules(query, *roots, limit=10):
+    """Find the rules about QUERY inside the instruction files under ROOTS (SKILL.md folders, CLAUDE.md files).
+
+    Answers "do we have a rule about X?": one line per rule, its owner and file:line.
+    """
+    from . import harvest
+    from .search import bm25_search
+
+    cards = [c for root in roots for c in harvest.rules(root)]
+    for card, score in bm25_search(query, cards, limit=limit):
+        print(f"{score:6.2f}  {card.id}  {card.description[:100]}")
+        print(f"        {card.source_uri}")
+
+
 def agents(root, query="", *, limit=10):
     """List (or search) Claude Code subagent specs (.claude/agents/*.md) under ROOT."""
     from . import harvest
@@ -165,7 +179,7 @@ def serve(config=None, *, http=False, name="toolery"):
     _serve(cat, name=name, transport="http" if http else "stdio")
 
 
-_dispatch_funcs = [search, skills, agents, packages, discover, mine, index, serve]
+_dispatch_funcs = [search, skills, rules, agents, packages, discover, mine, index, serve]
 
 
 def main():

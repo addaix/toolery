@@ -31,7 +31,8 @@ from toolery import contrib  # your whole ecosystem, one call
 contrib.everything(package_roots=["~/proj"]).search("embeddings")
 ```
 
-CLI: `toolery search|skills|agents|packages|discover|mine|index|serve`.
+CLI: `toolery search|skills|rules|agents|packages|discover|mine|index|serve`.
+- `toolery rules "<subject>" <root>...` — "do we have a rule about X?": the list items, paragraphs and table rows inside SKILL.md / CLAUDE.md files, ranked by BM25, with owner and file:line.
 - `toolery mine "<q>"` — search your configured ecosystem (`~/.config/toolery/sources.toml`).
 - `toolery serve` — expose your catalog as a single MCP `search` tool.
 
@@ -48,8 +49,8 @@ just generators of `Card`s, so a new asset kind is one function.
 | Module | Responsibility |
 |---|---|
 | `toolery/base.py` | the `Card` dataclass |
-| `toolery/search.py` | `lexical_search` + the `SearchBackend` protocol |
-| `toolery/harvest.py` | harvesters: `folder`, `skills`, `agents`, `packages`, `mcp` |
+| `toolery/search.py` | `lexical_search`, `bm25_search` (many short similar cards) + the `SearchBackend` protocol |
+| `toolery/harvest.py` | harvesters: `folder`, `skills`, `rules` (units inside instruction files, with rule IDs and `metadata.specialises` layers), `agents`, `packages`, `mcp` |
 | `toolery/catalog.py` | `Catalog` + the `catalog()` facade |
 | `toolery/ir_backend.py` | `IrBackend`, `IrFederatedBackend` (optional — needs `ir`) |
 | `toolery/contrib.py` | ecosystem presets + config-driven `from_config` |

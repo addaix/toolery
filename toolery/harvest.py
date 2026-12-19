@@ -13,7 +13,7 @@ another generator that yields ``Card`` s — nothing else in the stack changes.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 
 from .base import Card
@@ -251,3 +251,156 @@ def mcp(source, *, kind="mcp"):
             source_uri=str(path),
             content_ref=str(path),
         )
+
+
+# --- rules: the units of guidance *inside* instruction files --------------------------
+
+_RULE_ID = re.compile(r"^(?:\*\*)?([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+[a-z]?)\b")
+_OVERRIDES = re.compile(r"\boverrides\s+([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+[a-z]?)", re.I)
+_LIST_ITEM = re.compile(r"^(\s*)(?:[-*+]|\d+[.)])\s+")
+_TABLE_SEP = re.compile(r"^\s*\|?\s*:?-{2,}")
+_HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
+_SPECIALISES = re.compile(r"\bspeciali[sz]es\s*:\s*\[?\s*([A-Za-z0-9_.-]+)")
+
+
+def _rule_units(body: str, *, first_line: int = 1) -> Iterator[tuple[int, list[str], str]]:
+    """Split a markdown body into ``(line_number, heading_path, text)`` guidance units.
+
+    A unit is a list item (with its continuation lines), a paragraph, or a table body
+    row; code fences, table header/separator rows and headings themselves are not
+    units (headings become the path of the units under them).
+
+    >>> body = "# A\\n\\nIntro line.\\n\\n## B\\n\\n- one\\n  more\\n- two\\n\\n```\\ncode\\n```\\n"
+    >>> [(n, h, t) for n, h, t in _rule_units(body)]
+    [(3, ['A'], 'Intro line.'), (7, ['A', 'B'], 'one more'), (9, ['A', 'B'], 'two')]
+    """
+    headings: list[tuple[int, str]] = []
+    unit: list[str] = []
+    start = 0
+    in_fence = False
+    table_rows_seen = 0
+
+    def path():
+        return [h for _, h in headings]
+
+    def flush():
+        nonlocal unit
+        if unit:
+            text = " ".join(s.strip() for s in unit).strip()
+            unit = []
+            if text:
+                return (start, path(), text)
+        return None
+
+    for offset, line in enumerate(body.splitlines()):
+        n = first_line + offset
+        stripped = line.strip()
+        if stripped.startswith("```") or stripped.startswith("~~~"):
+            if (u := flush()):
+                yield u
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        if m := _HEADING.match(line):
+            if (u := flush()):
+                yield u
+            level = len(m.group(1))
+            headings = [(lv, h) for lv, h in headings if lv < level]
+            headings.append((level, m.group(2).strip().strip("#").strip()))
+            table_rows_seen = 0
+            continue
+        if not stripped:
+            if (u := flush()):
+                yield u
+            table_rows_seen = 0
+            continue
+        if stripped.startswith("|"):
+            if (u := flush()):
+                yield u
+            table_rows_seen += 1
+            if table_rows_seen == 1 or _TABLE_SEP.match(stripped):
+                continue  # header row, separator row
+            cells = [c.strip() for c in stripped.strip("|").split("|")]
+            yield (n, path(), " | ".join(c for c in cells if c))
+            continue
+        if m := _LIST_ITEM.match(line):
+            if (u := flush()):
+                yield u
+            start, unit = n, [line[m.end():]]
+            continue
+        if not unit:
+            start = n
+        unit.append(stripped)
+    if (u := flush()):
+        yield u
+
+
+def _owner_of(path: Path, root: Path, meta: Mapping) -> str:
+    """The name a rule's owner goes by: the skill's ``name``, else its folder, else the file."""
+    if meta.get("name"):
+        return meta["name"]
+    if path.name == "SKILL.md":
+        return path.parent.name
+    try:
+        return str(path.relative_to(root))
+    except ValueError:
+        return path.name
+
+
+def rules(
+    root,
+    *,
+    kind: str = "rule",
+    pattern: str = "**/SKILL.md",
+    layer: str | None = None,
+) -> Iterator[Card]:
+    """Harvest the *rules* inside instruction files: one card per list item, paragraph or table row.
+
+    Where :func:`skills` answers "which skill is about X?" from descriptions, this answers
+    "do we have a rule about X, and where?" from the bodies. ``root`` is a folder (files
+    matching ``pattern``, by default every ``SKILL.md`` below it) or one file (a
+    ``CLAUDE.md``, an ``AGENTS.md``). Each card's ``name`` is the owner (the skill's
+    ``name``, else its folder, else the file's relative path), its ``description`` the
+    rule's text, its ``tags`` the heading path, and its ``extra`` holds ``owner``,
+    ``path``, ``line``, ``heading``, and when present ``rule_id`` (a leading stable ID
+    such as ``TR-3``), ``overrides`` (the core rule ID an ``Overrides TR-3: ...`` line
+    replaces), ``specialises`` (the core skill named in the frontmatter's
+    ``metadata: {specialises: ...}``) and ``layer`` (the caller's label for this root,
+    e.g. ``core`` or a client's name). The card ``id`` is ``owner:rule_id`` when the rule
+    has one, else ``owner:L<line>``.
+    """
+    root = Path(root).expanduser()
+    files = [root] if root.is_file() else sorted(p for p in root.glob(pattern) if p.is_file())
+    base = root.parent if root.is_file() else root
+    for path in files:
+        try:
+            text = path.read_text(errors="ignore")
+        except OSError:
+            continue
+        meta, body = _parse_frontmatter(text)
+        first_line = text[: len(text) - len(body)].count("\n") + 1 if meta else 1
+        owner = _owner_of(path, base, meta)
+        spec = _SPECIALISES.search(meta.get("metadata", ""))
+        common = {"owner": owner, "path": str(path)}
+        if spec:
+            common["specialises"] = spec.group(1)
+        if layer:
+            common["layer"] = layer
+        for line, heading, unit in _rule_units(body, first_line=first_line):
+            extra = dict(common, line=line, heading=" > ".join(heading))
+            if m := _RULE_ID.match(unit):
+                extra["rule_id"] = m.group(1)
+            if m := _OVERRIDES.search(unit):
+                extra["overrides"] = m.group(1)
+            local = extra.get("rule_id") or f"L{line}"
+            yield Card(
+                id=f"{owner}:{local}",
+                kind=kind,
+                name=owner,
+                description=unit,
+                tags=tuple(heading),
+                source_uri=f"{path}:{line}",
+                content_ref=str(path),
+                extra=extra,
+            )
