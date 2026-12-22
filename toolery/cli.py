@@ -79,7 +79,7 @@ def rules(query, *roots, limit=10, pattern="**/SKILL.md"):
         print(f"        {card.source_uri}")
         if replaced := card.extra.get("overrides"):
             core = card.extra.get("specialises")
-            why = card.extra.get("reason")
+            why = " ".join(card.extra.get("reason", "").split())
             print(
                 f"        overrides {', '.join(replaced)}"
                 + (f" of {core}" if core else "")

@@ -109,6 +109,9 @@ doctest_optionflags = [
 [tool.wads.ci]
 project_name = "toolery"
 
+[tool.wads.ci.install]
+extras = "overlay"
+
 [tool.wads.ci.commands]
 pre_test = []
 test = []

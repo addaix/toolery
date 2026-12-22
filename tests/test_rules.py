@@ -1,5 +1,6 @@
 """Tests for the rules harvester and the BM25 backend."""
 
+import json
 import os
 import sys
 import warnings
@@ -147,6 +148,15 @@ def test_a_line_opening_with_a_bold_id_is_a_rule_of_its_own(tmp_path):
     assert [(c.extra["rule_id"], c.extra["line"]) for c in rules(f)] == [("TR-1", 1), ("TR-2", 3)]
 
 
+def test_a_wrapped_line_that_starts_with_an_id_is_still_its_units(tmp_path):
+    f = tmp_path / "x.md"
+    f.write_text("- **TR-1** Follow the rule of\n  **TR-2** here.\n\nKeypoints in the\n**COCO-17** layout.\n")
+    assert [c.description for c in rules(f)] == [
+        "**TR-1** Follow the rule of **TR-2** here.",
+        "Keypoints in the **COCO-17** layout.",
+    ]
+
+
 # --- a rendered specialisation: what its overlay.yaml says of its rules ----------------
 
 RENDERED = """---
@@ -183,12 +193,12 @@ items:
     rule: DC-2
     text: |
       **DC-2** Acme trips without a year
-      are next year's; say so.
-    reason: Acme plans ahead
+        are next year's; say so.
+    reason: "Acme plans\\n ahead"
     origin: 2026-10-01
   - {id: ACME-3, kind: override, anchor: {quote: call us}, text: call the desk, reason: a desk}
   - {id: ACME-4, kind: remove, rule: DC-7, reason: not here}
-  - {id: ACME-5, kind: override, rule: DC-1, text: Trips are half-open intervals., reason: x}
+  - {id: ACME-5, kind: override, rule: DC-1, text: Trips are closed intervals., reason: x}
   - {id: ACME-6, kind: override, rule: DC-1, status: retired, reason: old,
      text: "**DC-1** Trips are half-open intervals."}
 """
@@ -215,7 +225,7 @@ def test_a_rendered_specialisation_says_what_it_overrides(tmp_path):
     assert said["DC-2"] == {
         "overlay_item": "ACME-2",
         "overrides": ("DC-2",),
-        "reason": "Acme plans ahead",
+        "reason": "Acme plans\n ahead",
         "origin": "2026-10-01",
     }
     assert said["ACME-1"] == {"overlay_item": "ACME-1", "reason": "reporting"}
@@ -244,7 +254,7 @@ def test_an_overlay_yaml_that_is_no_specialisations_is_not_read(tmp_path):
 @pytest.mark.parametrize("bad", ["][ not yaml", "items: [{id: X, origin: 2026-13-45}]"])
 def test_a_broken_overlay_warns_and_loses_no_rule(tmp_path, bad):
     d = _rendered(tmp_path, bad)
-    with pytest.warns(UserWarning, match="overlay.yaml not read"):
+    with pytest.warns(UserWarning, match="overlay.yaml cannot be read"):
         cards = list(rules(d))
     assert len(cards) == len(list(rules(d, overlays=False)))
 
@@ -256,8 +266,12 @@ def test_an_overlay_of_another_shape_marks_nothing(tmp_path, odd):
 
 def test_without_pyyaml_the_rules_still_come(tmp_path, monkeypatch):
     monkeypatch.setitem(sys.modules, "yaml", None)
-    with pytest.warns(UserWarning, match=r"toolery\[overlay\]"):
-        assert list(rules(_rendered(tmp_path)))
+    for folder in ("a", "b"):
+        (tmp_path / folder).mkdir()
+        _rendered(tmp_path / folder)
+    with pytest.warns(UserWarning, match=r"toolery\[overlay\]") as said:
+        assert len(list(rules(tmp_path))) == 2 * len(list(rules(tmp_path / "a", overlays=False)))
+    assert len(said) == 1  # not once per specialisation
 
 
 def test_the_cli_names_the_overridden_rule(tmp_path, capsys):
@@ -277,7 +291,7 @@ def test_what_skill_itself_renders_is_read(tmp_path):
         "- **DC-1** Trips are half-open intervals.\n- **DC-2** Never guess a year.\n"
         "- **DC-7** Prefer ISO 8601.\n- Ask before you book, or call us.\n"
     )
-    overlay = OVERLAY.replace("text: Trips are half-open intervals.", "text: Half-open.")
+    overlay = OVERLAY.replace("text: Trips are closed intervals.", "text: Half-open.")
     d = _rendered(tmp_path, overlay)
     (d / "SKILL.md").unlink()
     assert layer.render_skill(d)["status"] == "rendered"
@@ -286,3 +300,53 @@ def test_what_skill_itself_renders_is_read(tmp_path):
     assert said["Half-open."]["overrides"] == ("DC-1",)
     assert said["ACME-1"]["overlay_item"] == "ACME-1"
     assert said["Ask before you book, or call the desk."]["overlay_item"] == "ACME-3"
+
+
+def _marks(tmp_path, core, items):
+    """Render ``core`` with ``items`` through skill itself; ``{unit's text: its overlay item}``."""
+    layer = pytest.importorskip("skill.layer")
+    (tmp_path / "core").mkdir()
+    (tmp_path / "core" / "SKILL.md").write_text(f"---\nname: core\ndescription: d\n---\n\n{core}")
+    d = tmp_path / "spec"
+    d.mkdir()
+    overlay = {"name": "spec", "description": "d", "core": "../core", "items": items}
+    (d / "overlay.yaml").write_text(json.dumps(overlay))
+    assert layer.render_skill(d)["status"] == "rendered"
+    return {c.description: c.extra["overlay_item"] for c in rules(d) if "overlay_item" in c.extra}
+
+
+def _swap(id, quote, text):
+    return {"id": id, "kind": "override", "anchor": {"quote": quote}, "text": text, "reason": id}
+
+
+def test_a_replaced_quote_marks_the_rule_it_stands_in_and_no_twin(tmp_path):
+    core = "- For hotels: call us. Then log it.\n- Ask the desk.\n"
+    assert _marks(tmp_path, core, [_swap("A-1", "call us.", "Ask the desk.")]) == {}  # there twice
+
+
+def test_a_replaced_quote_in_code_or_a_heading_marks_no_rule(tmp_path):
+    core = "## Days\n\n```\nMDY\n```\n\n- Write dates as D-M-Y.\n- Count the days.\n"
+    items = [_swap("A-1", "MDY", "DMY"), _swap("A-2", "Days", "Nights")]
+    assert _marks(tmp_path, core, items) == {}
+
+
+def test_a_replaced_table_row_and_a_mid_line_quote_are_marked(tmp_path):
+    core = "| when | do |\n|---|---|\n| late | call |\n\n- One, call us, two.\n"
+    items = [_swap("A-1", "| late | call |", "| late | write |"), _swap("A-2", "call us", "call the desk")]
+    assert _marks(tmp_path, core, items) == {"late | write": "A-1", "One, call the desk, two.": "A-2"}
+
+
+def test_an_override_by_rule_wins_over_a_quote_in_the_same_unit(tmp_path):
+    by_rule = {"id": "A-2", "kind": "override", "rule": "C-1", "text": "**C-1** Ask us, then log.", "reason": "r"}
+    assert _marks(tmp_path, "- **C-1** Log.\n", [by_rule]) == {"**C-1** Ask us, then log.": "A-2"}
+    from toolery.harvest import _overlay_provenance
+
+    quote = _swap("A-1", "gone", "Ask us")
+    says = _overlay_provenance([quote, by_rule], "- **C-1** Ask us, then log.\n", [(0, 0)])
+    assert says[0]["overlay_item"] == "A-2" and says[0]["overrides"] == ("C-1",)
+
+
+def test_an_item_added_since_the_render_marks_nothing(tmp_path):
+    text = RENDERED.replace("- **DC-1** Trips", "- Or call us.\n- **DC-1** Trips")
+    overlay = "items: [{id: N-1, kind: override, anchor: {quote: call us}, text: Trips, reason: r}]"
+    assert not any("overlay_item" in c.extra for c in rules(_rendered(tmp_path, overlay, text)))

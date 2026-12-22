@@ -15,7 +15,7 @@ from __future__ import annotations
 import os
 import re
 import warnings
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 
 from .base import Card
@@ -264,7 +264,7 @@ def mcp(source, *, kind="mcp"):
 _ID = r"[A-Z][A-Z0-9]{0,7}(?:-[A-Z][A-Z0-9]{0,7})*-\d{1,3}[a-z]?"
 # A rule ID leads its unit and is set off: "TR-3:", "**TR-3**", "TR-3 —", "`TR-3`" (never "UTF-8 everywhere").
 _RULE_ID = re.compile(rf"^(?:\*\*|`)?({_ID})(?:\*\*|`)?(?:\s*[:.—–]|\s+-\s|\*\*|`)")
-# A line that opens with a bold ID opens a rule, list marker or not, as `skill layer-render` reads one.
+# `skill layer-render` reads a line that opens with a bold ID as a rule, list marker or not.
 _BOLD_ID_LINE = re.compile(rf"^\*\*{_ID}\*\*")
 _OVERRIDES = re.compile(
     rf"\b[Oo]verrides\s*:?\s*((?:[`*]*{_ID}[`*]*(?:\s*(?:,|and|&)\s*)?)+)"
@@ -280,22 +280,24 @@ _SPECIALISES = re.compile(r"\bspeciali[sz]es\s*:\s*\[?\s*-?\s*['\"]?([A-Za-z0-9_
 
 def _rule_units(
     body: str, *, first_line: int = 1
-) -> Iterator[tuple[int, list[str], str]]:
-    """Split a markdown body into ``(line_number, heading_path, text)`` guidance units.
+) -> Iterator[tuple[int, int, list[str], str]]:
+    """Split a markdown body into ``(first_line, last_line, heading_path, text)`` guidance units.
 
     A unit is a list item (with its continuation lines), a paragraph, or a table body
-    row; a line opening with a bold rule ID (``**TR-3**``) starts one of its own. Not units:
+    row; a line opening with a bold rule ID (``**TR-3**``), no deeper than the list item or
+    rule before it, starts one of its own. Not units:
     fenced code (closed only by a fence of the same character, at least as long), headings
     (they become the path of the units under them), table header and separator rows,
     thematic breaks, HTML comments. A blockquote's ``>`` is dropped.
 
     >>> body = "# A\\n\\nIntro line.\\n\\n## B\\n\\n- one\\n  more\\n- two\\n\\n```\\ncode\\n```\\n---\\n"
-    >>> [(n, h, t) for n, h, t in _rule_units(body)]
-    [(3, ['A'], 'Intro line.'), (7, ['A', 'B'], 'one more'), (9, ['A', 'B'], 'two')]
+    >>> list(_rule_units(body))
+    [(3, 3, ['A'], 'Intro line.'), (7, 8, ['A', 'B'], 'one more'), (9, 9, ['A', 'B'], 'two')]
     """
     headings: list[tuple[int, str]] = []
     unit: list[str] = []
-    start = 0
+    start = end = 0
+    indent = -1  # of the open unit's list marker or rule ID; -1 for any other paragraph
     fence: str | None = None
     in_comment = False
     table_rows_seen = 0
@@ -304,7 +306,7 @@ def _rule_units(
         nonlocal unit
         text = " ".join(s.strip() for s in unit).strip()
         unit = []
-        return (start, [h for _, h in headings], text) if text else None
+        return (start, end, [h for _, h in headings], text) if text else None
 
     for offset, raw in enumerate(body.split("\n")):
         n = first_line + offset
@@ -351,17 +353,20 @@ def _rule_units(
             if table_rows_seen == 1 or _TABLE_SEP.match(stripped):
                 continue  # header row, separator row
             cells = [c.strip() for c in stripped.strip("|").split("|")]
-            yield (n, [h for _, h in headings], " | ".join(c for c in cells if c))
+            yield (n, n, [h for _, h in headings], " | ".join(c for c in cells if c))
             continue
         if m := _LIST_ITEM.match(line):
             if u := flush():
                 yield u
-            start, unit = n, [line[m.end() :]]
+            start, end, unit, indent = n, n, [line[m.end() :]], len(m.group(1))
             continue
-        if _BOLD_ID_LINE.match(stripped) and (u := flush()):
+        opens_rule = _BOLD_ID_LINE.match(stripped)
+        column = len(line) - len(line.lstrip())
+        if opens_rule and column <= indent and (u := flush()):
             yield u
         if not unit:
-            start = n
+            start, indent = n, column if opens_rule else -1
+        end = n
         unit.append(stripped)
     if u := flush():
         yield u
@@ -418,68 +423,67 @@ OVERLAY_FILE = "overlay.yaml"
 """The source of a rendered specialisation, beside its ``SKILL.md`` (``skill layer-render``)."""
 
 
-def _load_overlay_items(path: Path) -> list[Mapping]:
-    """The active items of the overlay at ``path``; ``[]``, with a warning, when it cannot
-    be read (no PyYAML, not YAML), since the rules themselves are still good."""
-    try:
-        import yaml
-    except ImportError:
-        warnings.warn(
-            f"{path} not read, so its rules carry no override provenance: "
-            "pip install 'toolery[overlay]'",
-            stacklevel=2,
-        )
-        return []
-    try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8-sig"))
-    except (OSError, ValueError, RecursionError, yaml.YAMLError) as e:
-        warnings.warn(f"{path} not read: {e}", stacklevel=2)
-        return []
+def _overlay_items(text: str) -> list[Mapping]:
+    """The items of an overlay's YAML that wrote something into the rendered skill: the
+    active additions and overrides. Raises what PyYAML raises for text it cannot read."""
+    import yaml
+
+    data = yaml.safe_load(text)
     items = data.get("items") if isinstance(data, Mapping) else None
     return [
         item
         for item in (items if isinstance(items, list) else [])
         if isinstance(item, Mapping)
+        and item.get("kind") in ("add", "override")
         and item.get("status", "active") == "active"
         and isinstance(item.get("text"), str)
+        and item["text"].strip()
     ]
 
 
-def _find_item(item: Mapping, texts: list[str]) -> range | None:
-    """Which of a rendered body's units (their ``texts``) an overlay item wrote: the one run
-    of units that reads as the item's own text does; ``None`` when there is no such run (the
-    overlay changed since the render) or more than one (no telling which).
+def _lines_written(item: Mapping, body: str) -> range | None:
+    """The lines of ``body`` (counted from 0) that an overlay's item wrote: where its text
+    stands, as written, when it stands there once. ``None`` when it is not there (the overlay
+    changed since the render), is there twice (no telling which), or replaces a quote that is
+    still there (not rendered yet).
 
-    An override anchored by a quote may stand inside a longer unit: then the one unit that
-    holds its text.
-
-    >>> texts = ["**TR-1** a", "**TR-4** Day first.", "**X-1** Weeks start on Saturday."]
-    >>> _find_item({"kind": "override", "rule": "TR-4", "text": "**TR-4** Day\\nfirst."}, texts)
-    range(1, 2)
-    >>> _find_item({"id": "X-1", "kind": "add", "text": "Weeks start on Saturday."}, texts)
-    range(2, 3)
+    >>> body = "- **TR-1** a\\n- **TR-4** Day\\n  first.\\n- **X-1** Weeks start on Saturday.\\n"
+    >>> _lines_written({"kind": "override", "text": "**TR-4** Day\\n  first.\\n"}, body)
+    range(1, 3)
+    >>> _lines_written({"id": "X-1", "kind": "add", "text": "Weeks start on Saturday."}, body)
+    range(3, 4)
     """
-    text = item["text"].strip()
-    if item.get("kind") == "add":  # written as a list item led by its bold id
-        lead = f"**{item.get('id')}**"
+    text = item["text"]
+    if item["kind"] == "add":  # written as a list item led by its bold id
+        text, lead = text.strip(), f"**{item.get('id')}**"
         text = text if text.startswith(lead) else f"{lead} {text}"
-    wrote = [unit for _, _, unit in _rule_units(text)]
-    if not wrote:
+    text = text.rstrip("\n")
+    anchor = item.get("anchor")
+    quote = anchor.get("quote") if isinstance(anchor, Mapping) else None
+    if isinstance(quote, str) and quote and quote in body and quote not in text:
         return None
-    n = len(wrote)
-    runs = [i for i in range(len(texts) - n + 1) if texts[i : i + n] == wrote]
-    if not runs and n == 1 and item.get("kind") == "override" and not item.get("rule"):
-        runs = [i for i, t in enumerate(texts) if wrote[0] in t]
-    return range(runs[0], runs[0] + n) if len(runs) == 1 else None
+    if body.count(text) != 1:
+        return None
+    first = body.count("\n", 0, body.index(text))
+    return range(first, first + text.count("\n") + 1)
 
 
-def _overlay_provenance(path: Path, texts: list[str]) -> dict[int, dict]:
-    """``{index of a unit: what the overlay at path says about it}``: ``overlay_item`` (its
-    id), ``overrides`` (the core rule it replaces) and the item's ``reason`` and ``origin``."""
+def _overlay_provenance(
+    items: Iterable[Mapping], body: str, spans: Sequence[tuple[int, int]]
+) -> dict[int, dict]:
+    """``{index of a unit: what the overlay item that wrote it says}``: ``overlay_item`` (its
+    id), ``overrides`` (the core rule it replaces) and the item's ``reason`` and ``origin``.
+
+    ``spans`` are the units' first and last lines in ``body``, from 0. An item that wrote
+    text in no unit (a heading, a code block) marks nothing. When several wrote in one unit,
+    an addition or an override by rule wins over one by quote, then the first listed."""
     found: dict[int, dict] = {}
-    for item in _load_overlay_items(path):
-        if item.get("kind") not in ("add", "override"):
-            continue  # a removal leaves no unit
+    for item in sorted(
+        items, key=lambda i: i["kind"] == "override" and not i.get("rule")
+    ):
+        lines = _lines_written(item, body)
+        if lines is None:
+            continue
         says = {
             key: str(item[field])
             for key, field in (
@@ -491,8 +495,9 @@ def _overlay_provenance(path: Path, texts: list[str]) -> dict[int, dict]:
         }
         if item["kind"] == "override" and isinstance(item.get("rule"), str):
             says["overrides"] = (item["rule"],)
-        for i in _find_item(item, texts) or ():
-            found[i] = says
+        for i, (first, last) in enumerate(spans):
+            if first < lines.stop and lines.start <= last:
+                found.setdefault(i, says)
     return found
 
 
@@ -524,8 +529,9 @@ def rules(
     ``overlay.yaml`` beside such a ``SKILL.md`` is read, and each unit one of its items wrote
     gets that item's ``overrides`` (the core rule ID, for an override by rule), ``reason``,
     ``origin`` and ``overlay_item`` (its id). An item whose text is not in the ``SKILL.md``
-    (changed since the render) marks nothing. Needs PyYAML (``toolery[overlay]``); without it
-    a warning says so and the rules come without this.
+    (changed since the render), or is there twice, marks nothing. Needs PyYAML
+    (``toolery[overlay]``); without it, or when an overlay cannot be read, a warning says so
+    and the rules come without this.
 
     Card ids are unique within one call: ``[layer/]owner:TR-3`` for a rule with an ID (a
     repeated ID gets ``#2``), else ``[layer/]owner:L<line>``, which is positional and moves
@@ -553,16 +559,25 @@ def rules(
         if layer:
             common["layer"] = layer
         units = list(_rule_units(body, first_line=first_line))
+        provenance = {}
         overlay = path.parent / OVERLAY_FILE
-        provenance = (
-            _overlay_provenance(overlay, [unit for *_, unit in units])
-            if overlays
-            and "specialises" in common
-            and path.name == "SKILL.md"
-            and overlay.is_file()
-            else {}
-        )
-        for i, (line, heading, unit) in enumerate(units):
+        rendered = "specialises" in common and path.name == "SKILL.md"
+        if overlays and rendered and overlay.is_file():
+            try:
+                items = _overlay_items(overlay.read_text(encoding="utf-8-sig"))
+            except ImportError:
+                overlays = False  # said once, not for every specialisation
+                warnings.warn(
+                    "overlay.yaml files not read, so rendered rules do not say what they "
+                    "override: pip install 'toolery[overlay]'",
+                    stacklevel=2,
+                )
+            except Exception as e:  # noqa: BLE001 - whatever YAML makes of it, the rules are good
+                warnings.warn(f"{overlay} cannot be read: {e}", stacklevel=2)
+            else:
+                spans = [(a - first_line, b - first_line) for a, b, *_ in units]
+                provenance = _overlay_provenance(items, body, spans)
+        for i, (line, _, heading, unit) in enumerate(units):
             extra = dict(common, line=line, heading=" > ".join(heading))
             extra |= provenance.get(i, {})
             if m := _RULE_ID.match(unit):
