@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import os
 import re
+import warnings
 from collections.abc import Iterator, Mapping
 from pathlib import Path
 
@@ -263,6 +264,8 @@ def mcp(source, *, kind="mcp"):
 _ID = r"[A-Z][A-Z0-9]{0,7}(?:-[A-Z][A-Z0-9]{0,7})*-\d{1,3}[a-z]?"
 # A rule ID leads its unit and is set off: "TR-3:", "**TR-3**", "TR-3 —", "`TR-3`" (never "UTF-8 everywhere").
 _RULE_ID = re.compile(rf"^(?:\*\*|`)?({_ID})(?:\*\*|`)?(?:\s*[:.—–]|\s+-\s|\*\*|`)")
+# A line that opens with a bold ID opens a rule, list marker or not, as `skill layer-render` reads one.
+_BOLD_ID_LINE = re.compile(rf"^\*\*{_ID}\*\*")
 _OVERRIDES = re.compile(
     rf"\b[Oo]verrides\s*:?\s*((?:[`*]*{_ID}[`*]*(?:\s*(?:,|and|&)\s*)?)+)"
 )
@@ -281,9 +284,10 @@ def _rule_units(
     """Split a markdown body into ``(line_number, heading_path, text)`` guidance units.
 
     A unit is a list item (with its continuation lines), a paragraph, or a table body
-    row. Not units: fenced code (closed only by a fence of the same character, at least as
-    long), headings (they become the path of the units under them), table header and
-    separator rows, thematic breaks, HTML comments. A blockquote's ``>`` is dropped.
+    row; a line opening with a bold rule ID (``**TR-3**``) starts one of its own. Not units:
+    fenced code (closed only by a fence of the same character, at least as long), headings
+    (they become the path of the units under them), table header and separator rows,
+    thematic breaks, HTML comments. A blockquote's ``>`` is dropped.
 
     >>> body = "# A\\n\\nIntro line.\\n\\n## B\\n\\n- one\\n  more\\n- two\\n\\n```\\ncode\\n```\\n---\\n"
     >>> [(n, h, t) for n, h, t in _rule_units(body)]
@@ -354,6 +358,8 @@ def _rule_units(
                 yield u
             start, unit = n, [line[m.end() :]]
             continue
+        if _BOLD_ID_LINE.match(stripped) and (u := flush()):
+            yield u
         if not unit:
             start = n
         unit.append(stripped)
@@ -408,12 +414,95 @@ def _owner_of(path: Path, meta: Mapping) -> str:
     return f"{path.parent.name}/{path.name}" if path.parent.name else path.name
 
 
+OVERLAY_FILE = "overlay.yaml"
+"""The source of a rendered specialisation, beside its ``SKILL.md`` (``skill layer-render``)."""
+
+
+def _load_overlay_items(path: Path) -> list[Mapping]:
+    """The active items of the overlay at ``path``; ``[]``, with a warning, when it cannot
+    be read (no PyYAML, not YAML), since the rules themselves are still good."""
+    try:
+        import yaml
+    except ImportError:
+        warnings.warn(
+            f"{path} not read, so its rules carry no override provenance: "
+            "pip install 'toolery[overlay]'",
+            stacklevel=2,
+        )
+        return []
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError, RecursionError, yaml.YAMLError) as e:
+        warnings.warn(f"{path} not read: {e}", stacklevel=2)
+        return []
+    items = data.get("items") if isinstance(data, Mapping) else None
+    return [
+        item
+        for item in (items if isinstance(items, list) else [])
+        if isinstance(item, Mapping)
+        and item.get("status", "active") == "active"
+        and isinstance(item.get("text"), str)
+    ]
+
+
+def _find_item(item: Mapping, texts: list[str]) -> range | None:
+    """Which of a rendered body's units (their ``texts``) an overlay item wrote: the one run
+    of units that reads as the item's own text does; ``None`` when there is no such run (the
+    overlay changed since the render) or more than one (no telling which).
+
+    An override anchored by a quote may stand inside a longer unit: then the one unit that
+    holds its text.
+
+    >>> texts = ["**TR-1** a", "**TR-4** Day first.", "**X-1** Weeks start on Saturday."]
+    >>> _find_item({"kind": "override", "rule": "TR-4", "text": "**TR-4** Day\\nfirst."}, texts)
+    range(1, 2)
+    >>> _find_item({"id": "X-1", "kind": "add", "text": "Weeks start on Saturday."}, texts)
+    range(2, 3)
+    """
+    text = item["text"].strip()
+    if item.get("kind") == "add":  # written as a list item led by its bold id
+        lead = f"**{item.get('id')}**"
+        text = text if text.startswith(lead) else f"{lead} {text}"
+    wrote = [unit for _, _, unit in _rule_units(text)]
+    if not wrote:
+        return None
+    n = len(wrote)
+    runs = [i for i in range(len(texts) - n + 1) if texts[i : i + n] == wrote]
+    if not runs and n == 1 and item.get("kind") == "override" and not item.get("rule"):
+        runs = [i for i, t in enumerate(texts) if wrote[0] in t]
+    return range(runs[0], runs[0] + n) if len(runs) == 1 else None
+
+
+def _overlay_provenance(path: Path, texts: list[str]) -> dict[int, dict]:
+    """``{index of a unit: what the overlay at path says about it}``: ``overlay_item`` (its
+    id), ``overrides`` (the core rule it replaces) and the item's ``reason`` and ``origin``."""
+    found: dict[int, dict] = {}
+    for item in _load_overlay_items(path):
+        if item.get("kind") not in ("add", "override"):
+            continue  # a removal leaves no unit
+        says = {
+            key: str(item[field])
+            for key, field in (
+                ("overlay_item", "id"),
+                ("reason", "reason"),
+                ("origin", "origin"),
+            )
+            if item.get(field) not in (None, "")
+        }
+        if item["kind"] == "override" and isinstance(item.get("rule"), str):
+            says["overrides"] = (item["rule"],)
+        for i in _find_item(item, texts) or ():
+            found[i] = says
+    return found
+
+
 def rules(
     root,
     *,
     kind: str = "rule",
     pattern: str = "**/SKILL.md",
     layer: str | None = None,
+    overlays: bool = True,
 ) -> Iterator[Card]:
     """Harvest the *rules* inside instruction files: one card per list item, paragraph or table row.
 
@@ -429,6 +518,14 @@ def rules(
     ``overrides`` (a tuple of the core rule IDs an ``Overrides TR-3: ...`` line replaces),
     ``specialises`` (the core skill named in the frontmatter's ``metadata``) and ``layer``
     (the caller's label for this root, e.g. ``core`` or a client's name).
+
+    A *rendered* specialisation (``skill layer-render``) has its overrides already applied, so
+    its text no longer says what it replaces. With ``overlays`` (the default) the
+    ``overlay.yaml`` beside such a ``SKILL.md`` is read, and each unit one of its items wrote
+    gets that item's ``overrides`` (the core rule ID, for an override by rule), ``reason``,
+    ``origin`` and ``overlay_item`` (its id). An item whose text is not in the ``SKILL.md``
+    (changed since the render) marks nothing. Needs PyYAML (``toolery[overlay]``); without it
+    a warning says so and the rules come without this.
 
     Card ids are unique within one call: ``[layer/]owner:TR-3`` for a rule with an ID (a
     repeated ID gets ``#2``), else ``[layer/]owner:L<line>``, which is positional and moves
@@ -455,12 +552,26 @@ def rules(
             common["specialises"] = spec.group(1)
         if layer:
             common["layer"] = layer
-        for line, heading, unit in _rule_units(body, first_line=first_line):
+        units = list(_rule_units(body, first_line=first_line))
+        overlay = path.parent / OVERLAY_FILE
+        provenance = (
+            _overlay_provenance(overlay, [unit for *_, unit in units])
+            if overlays
+            and "specialises" in common
+            and path.name == "SKILL.md"
+            and overlay.is_file()
+            else {}
+        )
+        for i, (line, heading, unit) in enumerate(units):
             extra = dict(common, line=line, heading=" > ".join(heading))
+            extra |= provenance.get(i, {})
             if m := _RULE_ID.match(unit):
                 extra["rule_id"] = m.group(1)
             if m := _OVERRIDES.search(unit):
-                extra["overrides"] = tuple(_ID_IN.findall(m.group(1)))
+                named = _ID_IN.findall(m.group(1))
+                extra["overrides"] = tuple(
+                    dict.fromkeys((*extra.get("overrides", ()), *named))
+                )
             cid = f"{prefix}:{extra.get('rule_id') or f'L{line}'}"
             seen[cid] = seen.get(cid, 0) + 1
             if seen[cid] > 1:

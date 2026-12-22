@@ -16,6 +16,7 @@ optional `ir`-backed semantic + federated search; optional MCP `search` tool for
 pip install toolery              # core (lexical; only dep is cw)
 pip install 'toolery[ir]'        # + semantic / federated search (the `ir` substrate)
 pip install 'toolery[mcp]'       # + MCP server exposure (py2mcp)
+pip install 'toolery[overlay]'   # + override provenance from a rendered skill's overlay.yaml (PyYAML)
 ```
 
 ## Use it (the common paths)
@@ -50,7 +51,7 @@ just generators of `Card`s, so a new asset kind is one function.
 |---|---|
 | `toolery/base.py` | the `Card` dataclass |
 | `toolery/search.py` | `lexical_search`, `bm25_search` (many short similar cards) + the `SearchBackend` protocol |
-| `toolery/harvest.py` | harvesters: `folder`, `skills`, `rules` (units inside instruction files, with rule IDs and `metadata.specialises` layers), `agents`, `packages`, `mcp` |
+| `toolery/harvest.py` | harvesters: `folder`, `skills`, `rules` (units inside instruction files, with rule IDs, `metadata.specialises` layers, and what a rendered specialisation's `overlay.yaml` says of them), `agents`, `packages`, `mcp` |
 | `toolery/catalog.py` | `Catalog` + the `catalog()` facade |
 | `toolery/ir_backend.py` | `IrBackend`, `IrFederatedBackend` (optional — needs `ir`) |
 | `toolery/contrib.py` | ecosystem presets + config-driven `from_config` |
