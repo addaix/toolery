@@ -142,6 +142,8 @@ def test_a_skill_md_inside_a_skill_is_not_a_skill(tmp_path):
     (outer / "references" / "fixture" / "fake" / "SKILL.md").write_text("---\nname: fake\n---\n- Fixture rule.\n")
     assert {c.name for c in rules(tmp_path)} == {"triage"}
     assert [c.name for c in skills(tmp_path)] == ["triage"]
+
+
 def test_a_line_opening_with_a_bold_id_is_a_rule_of_its_own(tmp_path):
     f = tmp_path / "x.md"
     f.write_text("- **TR-1** One,\n  see **TR-9**.\n**TR-2** Two\n  more.\nA line, **TR-3** in it.\n")
@@ -150,8 +152,11 @@ def test_a_line_opening_with_a_bold_id_is_a_rule_of_its_own(tmp_path):
 
 def test_a_wrapped_line_that_starts_with_an_id_is_still_its_units(tmp_path):
     f = tmp_path / "x.md"
-    f.write_text("- **TR-1** Follow the rule of\n  **TR-2** here.\n\nKeypoints in the\n**COCO-17** layout.\n")
+    wrapped = "- **TR-1** Follow the rule of\n  **TR-2** here.\n"
+    quoted = "".join(f"> {line}\n" for line in wrapped.splitlines())
+    f.write_text(f"{wrapped}\n{quoted}\nKeypoints in the\n**COCO-17** layout.\n")
     assert [c.description for c in rules(f)] == [
+        "**TR-1** Follow the rule of **TR-2** here.",
         "**TR-1** Follow the rule of **TR-2** here.",
         "Keypoints in the **COCO-17** layout.",
     ]
@@ -336,11 +341,14 @@ def test_a_replaced_table_row_and_a_mid_line_quote_are_marked(tmp_path):
     assert _marks(tmp_path, core, items) == {"late | write": "A-1", "One, call the desk, two.": "A-2"}
 
 
-def test_an_override_by_rule_wins_over_a_quote_in_the_same_unit(tmp_path):
-    by_rule = {"id": "A-2", "kind": "override", "rule": "C-1", "text": "**C-1** Ask us, then log.", "reason": "r"}
-    assert _marks(tmp_path, "- **C-1** Log.\n", [by_rule]) == {"**C-1** Ask us, then log.": "A-2"}
+def _by_rule(id, rule, text):
+    return {"id": id, "kind": "override", "rule": rule, "text": text, "reason": id}
+
+
+def test_an_override_by_rule_wins_over_a_quote_in_the_same_unit():
     from toolery.harvest import _overlay_provenance
 
+    by_rule = _by_rule("A-2", "C-1", "**C-1** Ask us, then log.")
     quote = _swap("A-1", "gone", "Ask us")
     says = _overlay_provenance([quote, by_rule], "- **C-1** Ask us, then log.\n", [(0, 0)])
     assert says[0]["overlay_item"] == "A-2" and says[0]["overrides"] == ("C-1",)
@@ -350,3 +358,29 @@ def test_an_item_added_since_the_render_marks_nothing(tmp_path):
     text = RENDERED.replace("- **DC-1** Trips", "- Or call us.\n- **DC-1** Trips")
     overlay = "items: [{id: N-1, kind: override, anchor: {quote: call us}, text: Trips, reason: r}]"
     assert not any("overlay_item" in c.extra for c in rules(_rendered(tmp_path, overlay, text)))
+
+
+@pytest.mark.parametrize(
+    ("item", "body", "lines"),
+    [
+        (_swap("A", "gone", "ask"), "- a\n- ask, then\n", range(1, 2)),
+        (_swap("A", "gone", "ask"), "- ask\n- ask, then\n", None),  # there twice
+        (_swap("A", "gone", "ask\n  us"), "- a\n- then ask\n  us.\n", range(1, 3)),
+        (_by_rule("A", "C-1", "Ask us."), "- Ask us.\n- **C-2** b\n", range(0, 1)),
+        (_by_rule("A", "C-1", "Ask us."), "- **C-1** a\n- Ask us.\n", None),  # not rendered yet
+        (_by_rule("A", "C-1", "Ask us."), "- a\n- **C-2** No key? Ask us.\n", None),
+        ({"id": "A", "kind": "add", "text": "Ask."}, "1. **A** Ask.\r\n", range(0, 1)),
+        ({"id": "A", "kind": "add", "text": "Ask."}, "- Ask.\n", None),
+    ],
+)
+def test_an_item_wrote_only_the_lines_its_text_stands_in(item, body, lines):
+    from toolery.harvest import _lines_written
+
+    assert _lines_written(item, body) == lines
+
+
+def test_a_quote_replaced_on_a_later_line_marks_its_unit(tmp_path):
+    text = RENDERED.replace("- **DC-1** Trips", "- Book it,\n  or ask a friend.\n- **DC-1** Trips")
+    overlay = "items: [{id: N-1, kind: override, anchor: {quote: gone}, text: ask a friend, reason: r}]"
+    marked = [c for c in rules(_rendered(tmp_path, overlay, text)) if "overlay_item" in c.extra]
+    assert [c.description for c in marked] == ["Book it, or ask a friend."]

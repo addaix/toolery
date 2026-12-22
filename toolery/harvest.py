@@ -331,8 +331,8 @@ def _rule_units(
             in_comment = "-->" not in stripped
             continue
         while stripped.startswith(">"):
-            stripped = stripped[1:].strip()
-            line = stripped
+            line = re.sub(r"^\s*> ?", "", line)  # the quote's own indentation stays
+            stripped = line.strip()
         if m := _HEADING.match(stripped):
             if u := flush():
                 yield u
@@ -444,8 +444,9 @@ def _overlay_items(text: str) -> list[Mapping]:
 def _lines_written(item: Mapping, body: str) -> range | None:
     """The lines of ``body`` (counted from 0) that an overlay's item wrote: where its text
     stands, as written, when it stands there once. ``None`` when it is not there (the overlay
-    changed since the render), is there twice (no telling which), or replaces a quote that is
-    still there (not rendered yet).
+    changed since the render), is there twice (no telling which), or the quote or rule it
+    replaces is still there (not rendered yet). An addition and an override by rule are
+    written as whole lines, so their text inside another line is somebody else's.
 
     >>> body = "- **TR-1** a\\n- **TR-4** Day\\n  first.\\n- **X-1** Weeks start on Saturday.\\n"
     >>> _lines_written({"kind": "override", "text": "**TR-4** Day\\n  first.\\n"}, body)
@@ -464,6 +465,13 @@ def _lines_written(item: Mapping, body: str) -> range | None:
         return None
     if body.count(text) != 1:
         return None
+    if not quote:
+        rule, opens = item.get("rule"), r"^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?"
+        old = rf"{opens}\*\*{re.escape(str(rule))}\*\*"
+        if rule and str(rule) not in text and re.search(old, body, re.M):
+            return None
+        if not re.search(rf"{opens}{re.escape(text)}[ \t\r]*$", body, re.M):
+            return None
     first = body.count("\n", 0, body.index(text))
     return range(first, first + text.count("\n") + 1)
 
