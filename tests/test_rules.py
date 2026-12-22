@@ -384,3 +384,37 @@ def test_a_quote_replaced_on_a_later_line_marks_its_unit(tmp_path):
     overlay = "items: [{id: N-1, kind: override, anchor: {quote: gone}, text: ask a friend, reason: r}]"
     marked = [c for c in rules(_rendered(tmp_path, overlay, text)) if "overlay_item" in c.extra]
     assert [c.description for c in marked] == ["Book it, or ask a friend."]
+
+
+@pytest.mark.parametrize(
+    ("core", "text"),
+    [
+        ("1. **C-1** One.\n2. **C-2** Two.\n", "Never guess."),
+        ("Before you book:\n- **C-2** Two.\n", "**C-2** Never guess."),
+    ],
+)
+def test_an_override_by_rule_does_not_mark_the_core_text_it_runs_into(
+    tmp_path, core, text
+):
+    assert _marks(tmp_path, core, [_by_rule("A-1", "C-2", text)]) == {}
+
+
+@pytest.mark.parametrize(
+    ("item", "body", "lines"),
+    [
+        # extends its quote, and is not rendered: the quote still stands elsewhere
+        (
+            _swap("A", "Ask the desk", "Ask the desk first"),
+            "- Ask the desk.\n- For hotels: Ask the desk first, then log it.\n",
+            None,
+        ),
+        # extends its quote, and is rendered
+        (_swap("A", "call us", "call us first"), "- then call us first.\n", range(0, 1)),
+        # only the start of somebody else's line
+        (_by_rule("A", "C-1", "Ask us"), "- Ask us first, always.\n", None),
+    ],
+)
+def test_a_text_that_only_looks_written_marks_nothing(item, body, lines):
+    from toolery.harvest import _lines_written
+
+    assert _lines_written(item, body) == lines

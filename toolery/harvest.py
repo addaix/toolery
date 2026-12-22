@@ -461,7 +461,7 @@ def _lines_written(item: Mapping, body: str) -> range | None:
     text = text.rstrip("\n")
     anchor = item.get("anchor")
     quote = anchor.get("quote") if isinstance(anchor, Mapping) else None
-    if isinstance(quote, str) and quote and quote in body and quote not in text:
+    if isinstance(quote, str) and quote and quote in body.replace(text, ""):
         return None
     if body.count(text) != 1:
         return None
@@ -503,8 +503,9 @@ def _overlay_provenance(
         }
         if item["kind"] == "override" and isinstance(item.get("rule"), str):
             says["overrides"] = (item["rule"],)
+        by_quote = item["kind"] == "override" and not item.get("rule")
         for i, (first, last) in enumerate(spans):
-            if first < lines.stop and lines.start <= last:
+            if first < lines.stop and lines.start <= (last if by_quote else first):
                 found.setdefault(i, says)
     return found
 
