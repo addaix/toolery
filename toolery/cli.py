@@ -58,7 +58,8 @@ def skills(root, query="", *, limit=10):
 def rules(query, *roots, limit=10, pattern="**/SKILL.md"):
     """Find the rules about QUERY inside the instruction files under ROOTS (SKILL.md folders, CLAUDE.md files).
 
-    Answers "do we have a rule about X?": one line per rule, its owner and file:line.
+    Answers "do we have a rule about X?": one line per rule, its owner and file:line, and the core
+    rule it overrides (with the reason, for a specialisation rendered from an overlay.yaml).
     PATTERN picks the files in folder roots (e.g. "**/AGENTS.md").
     """
     import sys
@@ -76,6 +77,14 @@ def rules(query, *roots, limit=10, pattern="**/SKILL.md"):
     for card, score in rule_search(query, cards, limit=limit):
         print(f"{score:6.2f}  {card.id}  {card.description[:100]}")
         print(f"        {card.source_uri}")
+        if replaced := card.extra.get("overrides"):
+            core = card.extra.get("specialises")
+            why = " ".join(card.extra.get("reason", "").split())
+            print(
+                f"        overrides {', '.join(replaced)}"
+                + (f" of {core}" if core else "")
+                + (f": {why}" if why else "")
+            )
 
 
 def agents(root, query="", *, limit=10):

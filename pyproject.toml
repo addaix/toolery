@@ -38,6 +38,7 @@ Issues = "https://github.com/addaix/toolery/issues"
 
 [project.optional-dependencies]
 dev = [
+    "pyyaml>=6.0",
     "pytest>=7.0",
     "pytest-cov>=4.0",
     "ruff>=0.1.0",
@@ -51,6 +52,10 @@ ir = [
 ]
 mcp = [
     "py2mcp>=0.1.7",
+]
+# the overlay.yaml of a rendered specialisation, read by `rules`
+overlay = [
+    "pyyaml>=6.0",
 ]
 
 [tool.ruff]
@@ -103,6 +108,9 @@ doctest_optionflags = [
 
 [tool.wads.ci]
 project_name = "toolery"
+
+[tool.wads.ci.install]
+extras = "overlay"
 
 [tool.wads.ci.commands]
 pre_test = []
