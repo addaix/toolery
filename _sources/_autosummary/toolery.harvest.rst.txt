@@ -9,6 +9,7 @@ toolery.harvest
    .. autosummary::
    
       SKIP_DIRS
+      OVERLAY_FILE
    
    .. rubric:: Functions
 

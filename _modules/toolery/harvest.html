@@ -263,7 +263,8 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Mapping</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Sequence</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Card</span>
@@ -527,6 +528,8 @@
 <span class="n">_ID</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">"[A-Z][A-Z0-9]{0,7}(?:-[A-Z][A-Z0-9]{0,7})*-\d{1,3}[a-z]?"</span>
 <span class="c1"># A rule ID leads its unit and is set off: "TR-3:", "**TR-3**", "TR-3 —", "`TR-3`" (never "UTF-8 everywhere").</span>
 <span class="n">_RULE_ID</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">rf</span><span class="s2">"^(?:\*\*|`)?(</span><span class="si">{</span><span class="n">_ID</span><span class="si">}</span><span class="s2">)(?:\*\*|`)?(?:\s*[:.—–]|\s+-\s|\*\*|`)"</span><span class="p">)</span>
+<span class="c1"># `skill layer-render` reads a line that opens with a bold ID as a rule, list marker or not.</span>
+<span class="n">_BOLD_ID_LINE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">rf</span><span class="s2">"^\*\*</span><span class="si">{</span><span class="n">_ID</span><span class="si">}</span><span class="s2">\*\*"</span><span class="p">)</span>
 <span class="n">_OVERRIDES</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
     <span class="sa">rf</span><span class="s2">"\b[Oo]verrides\s*:?\s*((?:[`*]*</span><span class="si">{</span><span class="n">_ID</span><span class="si">}</span><span class="s2">[`*]*(?:\s*(?:,|and|&amp;)\s*)?)+)"</span>
 <span class="p">)</span>
@@ -541,21 +544,24 @@
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_rule_units</span><span class="p">(</span>
     <span class="n">body</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">first_line</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">str</span><span class="p">]]:</span>
-<span class="w">    </span><span class="sd">"""Split a markdown body into ``(line_number, heading_path, text)`` guidance units.</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">str</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""Split a markdown body into ``(first_line, last_line, heading_path, text)`` guidance units.</span>
 
 <span class="sd">    A unit is a list item (with its continuation lines), a paragraph, or a table body</span>
-<span class="sd">    row. Not units: fenced code (closed only by a fence of the same character, at least as</span>
-<span class="sd">    long), headings (they become the path of the units under them), table header and</span>
-<span class="sd">    separator rows, thematic breaks, HTML comments. A blockquote's ``&gt;`` is dropped.</span>
+<span class="sd">    row; a line opening with a bold rule ID (``**TR-3**``), no deeper than the list item or</span>
+<span class="sd">    rule before it, starts one of its own. Not units:</span>
+<span class="sd">    fenced code (closed only by a fence of the same character, at least as long), headings</span>
+<span class="sd">    (they become the path of the units under them), table header and separator rows,</span>
+<span class="sd">    thematic breaks, HTML comments. A blockquote's ``&gt;`` is dropped.</span>
 
 <span class="sd">    &gt;&gt;&gt; body = "# A\\n\\nIntro line.\\n\\n## B\\n\\n- one\\n  more\\n- two\\n\\n```\\ncode\\n```\\n---\\n"</span>
-<span class="sd">    &gt;&gt;&gt; [(n, h, t) for n, h, t in _rule_units(body)]</span>
-<span class="sd">    [(3, ['A'], 'Intro line.'), (7, ['A', 'B'], 'one more'), (9, ['A', 'B'], 'two')]</span>
+<span class="sd">    &gt;&gt;&gt; list(_rule_units(body))</span>
+<span class="sd">    [(3, 3, ['A'], 'Intro line.'), (7, 8, ['A', 'B'], 'one more'), (9, 9, ['A', 'B'], 'two')]</span>
 <span class="sd">    """</span>
     <span class="n">headings</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="n">unit</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="n">start</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">start</span> <span class="o">=</span> <span class="n">end</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">indent</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>  <span class="c1"># of the open unit's list marker or rule ID; -1 for any other paragraph</span>
     <span class="n">fence</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">in_comment</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">table_rows_seen</span> <span class="o">=</span> <span class="mi">0</span>
@@ -564,7 +570,7 @@
         <span class="k">nonlocal</span> <span class="n">unit</span>
         <span class="n">text</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">unit</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
         <span class="n">unit</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="k">return</span> <span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="p">[</span><span class="n">h</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">headings</span><span class="p">],</span> <span class="n">text</span><span class="p">)</span> <span class="k">if</span> <span class="n">text</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="p">[</span><span class="n">h</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">headings</span><span class="p">],</span> <span class="n">text</span><span class="p">)</span> <span class="k">if</span> <span class="n">text</span> <span class="k">else</span> <span class="kc">None</span>
 
     <span class="k">for</span> <span class="n">offset</span><span class="p">,</span> <span class="n">raw</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">body</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)):</span>
         <span class="n">n</span> <span class="o">=</span> <span class="n">first_line</span> <span class="o">+</span> <span class="n">offset</span>
@@ -589,8 +595,8 @@
             <span class="n">in_comment</span> <span class="o">=</span> <span class="s2">"--&gt;"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">stripped</span>
             <span class="k">continue</span>
         <span class="k">while</span> <span class="n">stripped</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"&gt;"</span><span class="p">):</span>
-            <span class="n">stripped</span> <span class="o">=</span> <span class="n">stripped</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-            <span class="n">line</span> <span class="o">=</span> <span class="n">stripped</span>
+            <span class="n">line</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^\s*&gt; ?"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="n">line</span><span class="p">)</span>  <span class="c1"># the quote's own indentation stays</span>
+            <span class="n">stripped</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
         <span class="k">if</span> <span class="n">m</span> <span class="o">:=</span> <span class="n">_HEADING</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">stripped</span><span class="p">):</span>
             <span class="k">if</span> <span class="n">u</span> <span class="o">:=</span> <span class="n">flush</span><span class="p">():</span>
                 <span class="k">yield</span> <span class="n">u</span>
@@ -611,15 +617,20 @@
             <span class="k">if</span> <span class="n">table_rows_seen</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">_TABLE_SEP</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">stripped</span><span class="p">):</span>
                 <span class="k">continue</span>  <span class="c1"># header row, separator row</span>
             <span class="n">cells</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">stripped</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"|"</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"|"</span><span class="p">)]</span>
-            <span class="k">yield</span> <span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="p">[</span><span class="n">h</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">headings</span><span class="p">],</span> <span class="s2">" | "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cells</span> <span class="k">if</span> <span class="n">c</span><span class="p">))</span>
+            <span class="k">yield</span> <span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="p">[</span><span class="n">h</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">headings</span><span class="p">],</span> <span class="s2">" | "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cells</span> <span class="k">if</span> <span class="n">c</span><span class="p">))</span>
             <span class="k">continue</span>
         <span class="k">if</span> <span class="n">m</span> <span class="o">:=</span> <span class="n">_LIST_ITEM</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">line</span><span class="p">):</span>
             <span class="k">if</span> <span class="n">u</span> <span class="o">:=</span> <span class="n">flush</span><span class="p">():</span>
                 <span class="k">yield</span> <span class="n">u</span>
-            <span class="n">start</span><span class="p">,</span> <span class="n">unit</span> <span class="o">=</span> <span class="n">n</span><span class="p">,</span> <span class="p">[</span><span class="n">line</span><span class="p">[</span><span class="n">m</span><span class="o">.</span><span class="n">end</span><span class="p">()</span> <span class="p">:]]</span>
+            <span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">unit</span><span class="p">,</span> <span class="n">indent</span> <span class="o">=</span> <span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="p">[</span><span class="n">line</span><span class="p">[</span><span class="n">m</span><span class="o">.</span><span class="n">end</span><span class="p">()</span> <span class="p">:]],</span> <span class="nb">len</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
             <span class="k">continue</span>
+        <span class="n">opens_rule</span> <span class="o">=</span> <span class="n">_BOLD_ID_LINE</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">stripped</span><span class="p">)</span>
+        <span class="n">column</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">line</span><span class="p">)</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">lstrip</span><span class="p">())</span>
+        <span class="k">if</span> <span class="n">opens_rule</span> <span class="ow">and</span> <span class="n">column</span> <span class="o">&lt;=</span> <span class="n">indent</span> <span class="ow">and</span> <span class="p">(</span><span class="n">u</span> <span class="o">:=</span> <span class="n">flush</span><span class="p">()):</span>
+            <span class="k">yield</span> <span class="n">u</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">unit</span><span class="p">:</span>
-            <span class="n">start</span> <span class="o">=</span> <span class="n">n</span>
+            <span class="n">start</span><span class="p">,</span> <span class="n">indent</span> <span class="o">=</span> <span class="n">n</span><span class="p">,</span> <span class="n">column</span> <span class="k">if</span> <span class="n">opens_rule</span> <span class="k">else</span> <span class="o">-</span><span class="mi">1</span>
+        <span class="n">end</span> <span class="o">=</span> <span class="n">n</span>
         <span class="n">unit</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">stripped</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">u</span> <span class="o">:=</span> <span class="n">flush</span><span class="p">():</span>
         <span class="k">yield</span> <span class="n">u</span>
@@ -672,6 +683,97 @@
     <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">name</span> <span class="k">else</span> <span class="n">path</span><span class="o">.</span><span class="n">name</span>
 
 
+<span class="n">OVERLAY_FILE</span> <span class="o">=</span> <span class="s2">"overlay.yaml"</span>
+<span class="sd">"""The source of a rendered specialisation, beside its ``SKILL.md`` (``skill layer-render``)."""</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_overlay_items</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Mapping</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The items of an overlay's YAML that wrote something into the rendered skill: the</span>
+<span class="sd">    active additions and overrides. Raises what PyYAML raises for text it cannot read."""</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">yaml</span>
+
+    <span class="n">data</span> <span class="o">=</span> <span class="n">yaml</span><span class="o">.</span><span class="n">safe_load</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+    <span class="n">items</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"items"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="p">[</span>
+        <span class="n">item</span>
+        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="p">(</span><span class="n">items</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">items</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="k">else</span> <span class="p">[])</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">)</span>
+        <span class="ow">and</span> <span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"add"</span><span class="p">,</span> <span class="s2">"override"</span><span class="p">)</span>
+        <span class="ow">and</span> <span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">,</span> <span class="s2">"active"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"active"</span>
+        <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"text"</span><span class="p">),</span> <span class="nb">str</span><span class="p">)</span>
+        <span class="ow">and</span> <span class="n">item</span><span class="p">[</span><span class="s2">"text"</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+    <span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_lines_written</span><span class="p">(</span><span class="n">item</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">range</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The lines of ``body`` (counted from 0) that an overlay's item wrote: where its text</span>
+<span class="sd">    stands, as written, when it stands there once. ``None`` when it is not there (the overlay</span>
+<span class="sd">    changed since the render), is there twice (no telling which), or the quote or rule it</span>
+<span class="sd">    replaces is still there (not rendered yet). An addition and an override by rule are</span>
+<span class="sd">    written as whole lines, so their text inside another line is somebody else's.</span>
+
+<span class="sd">    &gt;&gt;&gt; body = "- **TR-1** a\\n- **TR-4** Day\\n  first.\\n- **X-1** Weeks start on Saturday.\\n"</span>
+<span class="sd">    &gt;&gt;&gt; _lines_written({"kind": "override", "text": "**TR-4** Day\\n  first.\\n"}, body)</span>
+<span class="sd">    range(1, 3)</span>
+<span class="sd">    &gt;&gt;&gt; _lines_written({"id": "X-1", "kind": "add", "text": "Weeks start on Saturday."}, body)</span>
+<span class="sd">    range(3, 4)</span>
+<span class="sd">    """</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="n">item</span><span class="p">[</span><span class="s2">"text"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">item</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"add"</span><span class="p">:</span>  <span class="c1"># written as a list item led by its bold id</span>
+        <span class="n">text</span><span class="p">,</span> <span class="n">lead</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">(),</span> <span class="sa">f</span><span class="s2">"**</span><span class="si">{</span><span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'id'</span><span class="p">)</span><span class="si">}</span><span class="s2">**"</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="n">text</span> <span class="k">if</span> <span class="n">text</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">lead</span><span class="p">)</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">lead</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">text</span><span class="si">}</span><span class="s2">"</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">anchor</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"anchor"</span><span class="p">)</span>
+    <span class="n">quote</span> <span class="o">=</span> <span class="n">anchor</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"quote"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">anchor</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">quote</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">quote</span> <span class="ow">and</span> <span class="n">quote</span> <span class="ow">in</span> <span class="n">body</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="s2">""</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">body</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">quote</span><span class="p">:</span>
+        <span class="n">rule</span><span class="p">,</span> <span class="n">opens</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"rule"</span><span class="p">),</span> <span class="sa">r</span><span class="s2">"^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?"</span>
+        <span class="n">old</span> <span class="o">=</span> <span class="sa">rf</span><span class="s2">"</span><span class="si">{</span><span class="n">opens</span><span class="si">}</span><span class="s2">\*\*</span><span class="si">{</span><span class="n">re</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">rule</span><span class="p">))</span><span class="si">}</span><span class="s2">\*\*"</span>
+        <span class="k">if</span> <span class="n">rule</span> <span class="ow">and</span> <span class="nb">str</span><span class="p">(</span><span class="n">rule</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">text</span> <span class="ow">and</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">old</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">M</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="sa">rf</span><span class="s2">"</span><span class="si">{</span><span class="n">opens</span><span class="si">}{</span><span class="n">re</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="si">}</span><span class="s2">[ \t\r]*$"</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">M</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">first</span> <span class="o">=</span> <span class="n">body</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">body</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">text</span><span class="p">))</span>
+    <span class="k">return</span> <span class="nb">range</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">first</span> <span class="o">+</span> <span class="n">text</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_overlay_provenance</span><span class="p">(</span>
+    <span class="n">items</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Mapping</span><span class="p">],</span> <span class="n">body</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">spans</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">dict</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""``{index of a unit: what the overlay item that wrote it says}``: ``overlay_item`` (its</span>
+<span class="sd">    id), ``overrides`` (the core rule it replaces) and the item's ``reason`` and ``origin``.</span>
+
+<span class="sd">    ``spans`` are the units' first and last lines in ``body``, from 0. An item that wrote</span>
+<span class="sd">    text in no unit (a heading, a code block) marks nothing. When several wrote in one unit,</span>
+<span class="sd">    an addition or an override by rule wins over one by quote, then the first listed."""</span>
+    <span class="n">found</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span>
+        <span class="n">items</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">i</span><span class="p">:</span> <span class="n">i</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"override"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">i</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"rule"</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="n">lines</span> <span class="o">=</span> <span class="n">_lines_written</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">body</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">lines</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">says</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">item</span><span class="p">[</span><span class="n">field</span><span class="p">])</span>
+            <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">field</span> <span class="ow">in</span> <span class="p">(</span>
+                <span class="p">(</span><span class="s2">"overlay_item"</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">),</span>
+                <span class="p">(</span><span class="s2">"reason"</span><span class="p">,</span> <span class="s2">"reason"</span><span class="p">),</span>
+                <span class="p">(</span><span class="s2">"origin"</span><span class="p">,</span> <span class="s2">"origin"</span><span class="p">),</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">field</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+        <span class="p">}</span>
+        <span class="k">if</span> <span class="n">item</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"override"</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"rule"</span><span class="p">),</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="n">says</span><span class="p">[</span><span class="s2">"overrides"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">item</span><span class="p">[</span><span class="s2">"rule"</span><span class="p">],)</span>
+        <span class="n">by_quote</span> <span class="o">=</span> <span class="n">item</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"override"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"rule"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">last</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">spans</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">first</span> <span class="o">&lt;</span> <span class="n">lines</span><span class="o">.</span><span class="n">stop</span> <span class="ow">and</span> <span class="n">lines</span><span class="o">.</span><span class="n">start</span> <span class="o">&lt;=</span> <span class="p">(</span><span class="n">last</span> <span class="k">if</span> <span class="n">by_quote</span> <span class="k">else</span> <span class="n">first</span><span class="p">):</span>
+                <span class="n">found</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">says</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">found</span>
+
+
 <div class="viewcode-block" id="rules">
 <a class="viewcode-back" href="../../_autosummary/toolery.harvest.html#toolery.rules">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">rules</span><span class="p">(</span>
@@ -680,6 +782,7 @@
     <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"rule"</span><span class="p">,</span>
     <span class="n">pattern</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"**/SKILL.md"</span><span class="p">,</span>
     <span class="n">layer</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">overlays</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Card</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Harvest the *rules* inside instruction files: one card per list item, paragraph or table row.</span>
 
@@ -695,6 +798,15 @@
 <span class="sd">    ``overrides`` (a tuple of the core rule IDs an ``Overrides TR-3: ...`` line replaces),</span>
 <span class="sd">    ``specialises`` (the core skill named in the frontmatter's ``metadata``) and ``layer``</span>
 <span class="sd">    (the caller's label for this root, e.g. ``core`` or a client's name).</span>
+
+<span class="sd">    A *rendered* specialisation (``skill layer-render``) has its overrides already applied, so</span>
+<span class="sd">    its text no longer says what it replaces. With ``overlays`` (the default) the</span>
+<span class="sd">    ``overlay.yaml`` beside such a ``SKILL.md`` is read, and each unit one of its items wrote</span>
+<span class="sd">    gets that item's ``overrides`` (the core rule ID, for an override by rule), ``reason``,</span>
+<span class="sd">    ``origin`` and ``overlay_item`` (its id). An item whose text is not in the ``SKILL.md``</span>
+<span class="sd">    (changed since the render), or is there twice, marks nothing. Needs PyYAML</span>
+<span class="sd">    (``toolery[overlay]``); without it, or when an overlay cannot be read, a warning says so</span>
+<span class="sd">    and the rules come without this.</span>
 
 <span class="sd">    Card ids are unique within one call: ``[layer/]owner:TR-3`` for a rule with an ID (a</span>
 <span class="sd">    repeated ID gets ``#2``), else ``[layer/]owner:L&lt;line&gt;``, which is positional and moves</span>
@@ -721,12 +833,35 @@
             <span class="n">common</span><span class="p">[</span><span class="s2">"specialises"</span><span class="p">]</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">layer</span><span class="p">:</span>
             <span class="n">common</span><span class="p">[</span><span class="s2">"layer"</span><span class="p">]</span> <span class="o">=</span> <span class="n">layer</span>
-        <span class="k">for</span> <span class="n">line</span><span class="p">,</span> <span class="n">heading</span><span class="p">,</span> <span class="n">unit</span> <span class="ow">in</span> <span class="n">_rule_units</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">first_line</span><span class="o">=</span><span class="n">first_line</span><span class="p">):</span>
+        <span class="n">units</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">_rule_units</span><span class="p">(</span><span class="n">body</span><span class="p">,</span> <span class="n">first_line</span><span class="o">=</span><span class="n">first_line</span><span class="p">))</span>
+        <span class="n">provenance</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">overlay</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="n">OVERLAY_FILE</span>
+        <span class="n">rendered</span> <span class="o">=</span> <span class="s2">"specialises"</span> <span class="ow">in</span> <span class="n">common</span> <span class="ow">and</span> <span class="n">path</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"SKILL.md"</span>
+        <span class="k">if</span> <span class="n">overlays</span> <span class="ow">and</span> <span class="n">rendered</span> <span class="ow">and</span> <span class="n">overlay</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">items</span> <span class="o">=</span> <span class="n">_overlay_items</span><span class="p">(</span><span class="n">overlay</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8-sig"</span><span class="p">))</span>
+            <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+                <span class="n">overlays</span> <span class="o">=</span> <span class="kc">False</span>  <span class="c1"># said once, not for every specialisation</span>
+                <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+                    <span class="s2">"overlay.yaml files not read, so rendered rules do not say what they "</span>
+                    <span class="s2">"override: pip install 'toolery[overlay]'"</span><span class="p">,</span>
+                    <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 - whatever YAML makes of it, the rules are good</span>
+                <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">overlay</span><span class="si">}</span><span class="s2"> cannot be read: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">spans</span> <span class="o">=</span> <span class="p">[(</span><span class="n">a</span> <span class="o">-</span> <span class="n">first_line</span><span class="p">,</span> <span class="n">b</span> <span class="o">-</span> <span class="n">first_line</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="o">*</span><span class="n">_</span> <span class="ow">in</span> <span class="n">units</span><span class="p">]</span>
+                <span class="n">provenance</span> <span class="o">=</span> <span class="n">_overlay_provenance</span><span class="p">(</span><span class="n">items</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">spans</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">line</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">heading</span><span class="p">,</span> <span class="n">unit</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">units</span><span class="p">):</span>
             <span class="n">extra</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">common</span><span class="p">,</span> <span class="n">line</span><span class="o">=</span><span class="n">line</span><span class="p">,</span> <span class="n">heading</span><span class="o">=</span><span class="s2">" &gt; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">heading</span><span class="p">))</span>
+            <span class="n">extra</span> <span class="o">|=</span> <span class="n">provenance</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="p">{})</span>
             <span class="k">if</span> <span class="n">m</span> <span class="o">:=</span> <span class="n">_RULE_ID</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">unit</span><span class="p">):</span>
                 <span class="n">extra</span><span class="p">[</span><span class="s2">"rule_id"</span><span class="p">]</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">m</span> <span class="o">:=</span> <span class="n">_OVERRIDES</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">unit</span><span class="p">):</span>
-                <span class="n">extra</span><span class="p">[</span><span class="s2">"overrides"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">_ID_IN</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)))</span>
+                <span class="n">named</span> <span class="o">=</span> <span class="n">_ID_IN</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+                <span class="n">extra</span><span class="p">[</span><span class="s2">"overrides"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span>
+                    <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">((</span><span class="o">*</span><span class="n">extra</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"overrides"</span><span class="p">,</span> <span class="p">()),</span> <span class="o">*</span><span class="n">named</span><span class="p">))</span>
+                <span class="p">)</span>
             <span class="n">cid</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">extra</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'rule_id'</span><span class="p">)</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="sa">f</span><span class="s1">'L</span><span class="si">{</span><span class="n">line</span><span class="si">}</span><span class="s1">'</span><span class="si">}</span><span class="s2">"</span>
             <span class="n">seen</span><span class="p">[</span><span class="n">cid</span><span class="p">]</span> <span class="o">=</span> <span class="n">seen</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">cid</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
             <span class="k">if</span> <span class="n">seen</span><span class="p">[</span><span class="n">cid</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>

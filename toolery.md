@@ -1,4 +1,4 @@
-> built 2026-12-19 12:02 UTC from 5c9216c (main) · toolery 0.0.13. Details: build_info.json
+> built 2026-12-22 08:57 UTC from 776577f (main) · toolery 0.0.13. Details: build_info.json
 
 # index.html.md
 
@@ -229,7 +229,7 @@ same seam).
 |-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------|
 | [`folder`](_autosummary/toolery.html.md#toolery.folder)(root, \*[, kind, pattern])                  | Harvest markdown/text documents under `root` into cards.                                      |
 | [`skills`](_autosummary/toolery.html.md#toolery.skills)(root, \*[, kind])                           | Harvest Claude Agent Skills (`SKILL.md` files) under `root` into cards.                       |
-| [`rules`](_autosummary/toolery.html.md#toolery.rules)(root, \*[, kind, pattern, layer])            | Harvest the *rules* inside instruction files: one card per list item, paragraph or table row. |
+| [`rules`](_autosummary/toolery.html.md#toolery.rules)(root, \*[, kind, pattern, layer, overlays])  | Harvest the *rules* inside instruction files: one card per list item, paragraph or table row. |
 | [`agents`](_autosummary/toolery.html.md#toolery.agents)(root, \*[, kind])                           | Harvest Claude Code subagent specs (`.claude/agents/*.md`) under `root`.                      |
 | [`packages`](_autosummary/toolery.html.md#toolery.packages)(root, \*[, kind])                         | Harvest Python packages (dirs with a `pyproject.toml`) under `root`.                          |
 | [`mcp`](_autosummary/toolery.html.md#toolery.mcp)(source, \*[, kind])                            | Harvest configured MCP servers from an MCP config (`.mcp.json` or similar).                   |
@@ -496,7 +496,7 @@ from `cards` on each call (tokens are cached): about 0.1 s for 3,000 cards.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Card`](_autosummary/toolery.base.html.md#toolery.base.Card), [`float`](https://docs.python.org/3/builtins/functions.html#float)]]
 
-### toolery.rules(root, `*`, kind='rule', pattern='\*\*/SKILL.md', layer=None)
+### toolery.rules(root, `*`, kind='rule', pattern='\*\*/SKILL.md', layer=None, overlays=True)
 
 Harvest the *rules* inside instruction files: one card per list item, paragraph or table row.
 
@@ -512,6 +512,15 @@ present `rule_id` (a leading, set-off stable ID: `TR-3:`, `**TR-3**`),
 `overrides` (a tuple of the core rule IDs an `Overrides TR-3: ...` line replaces),
 `specialises` (the core skill named in the frontmatter’s `metadata`) and `layer`
 (the caller’s label for this root, e.g. `core` or a client’s name).
+
+A *rendered* specialisation (`skill layer-render`) has its overrides already applied, so
+its text no longer says what it replaces. With `overlays` (the default) the
+`overlay.yaml` beside such a `SKILL.md` is read, and each unit one of its items wrote
+gets that item’s `overrides` (the core rule ID, for an override by rule), `reason`,
+`origin` and `overlay_item` (its id). An item whose text is not in the `SKILL.md`
+(changed since the render), or is there twice, marks nothing. Needs PyYAML
+(`toolery[overlay]`); without it, or when an overlay cannot be read, a warning says so
+and the rules come without this.
 
 Card ids are unique within one call: `[layer/]owner:TR-3` for a rule with an ID (a
 repeated ID gets `#2`), else `[layer/]owner:L<line>`, which is positional and moves
@@ -739,7 +748,8 @@ List (or search) Python packages (dirs with pyproject.toml) under ROOT.
 
 Find the rules about QUERY inside the instruction files under ROOTS (SKILL.md folders, CLAUDE.md files).
 
-Answers “do we have a rule about X?”: one line per rule, its owner and [file:line](file:line).
+Answers “do we have a rule about X?”: one line per rule, its owner and [file:line](file:line), and the core
+rule it overrides (with the reason, for a specialisation rendered from an overlay.yaml).
 PATTERN picks the files in folder roots (e.g. “
 
 ```
@@ -788,18 +798,23 @@ another generator that yields `Card` s — nothing else in the stack changes.
 
 ### Module Attributes
 
-| [`SKIP_DIRS`](_autosummary/toolery.harvest.html.md#toolery.harvest.SKIP_DIRS)   | version control, bins, environments, caches, worktree copies.   |
-|--------------------------------------------------------------|-----------------------------------------------------------------|
+| [`SKIP_DIRS`](_autosummary/toolery.harvest.html.md#toolery.harvest.SKIP_DIRS)    | version control, bins, environments, caches, worktree copies.                          |
+|---------------------------------------------------------------|----------------------------------------------------------------------------------------|
+| [`OVERLAY_FILE`](_autosummary/toolery.harvest.html.md#toolery.harvest.OVERLAY_FILE) | The source of a rendered specialisation, beside its `SKILL.md` (`skill layer-render`). |
 
 ### Functions
 
-| [`agents`](_autosummary/toolery.harvest.html.md#toolery.harvest.agents)(root, \*[, kind])                | Harvest Claude Code subagent specs (`.claude/agents/*.md`) under `root`.                      |
-|------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------|
-| [`folder`](_autosummary/toolery.harvest.html.md#toolery.harvest.folder)(root, \*[, kind, pattern])       | Harvest markdown/text documents under `root` into cards.                                      |
-| [`mcp`](_autosummary/toolery.harvest.html.md#toolery.harvest.mcp)(source, \*[, kind])                 | Harvest configured MCP servers from an MCP config (`.mcp.json` or similar).                   |
-| [`packages`](_autosummary/toolery.harvest.html.md#toolery.harvest.packages)(root, \*[, kind])              | Harvest Python packages (dirs with a `pyproject.toml`) under `root`.                          |
-| [`rules`](_autosummary/toolery.harvest.html.md#toolery.harvest.rules)(root, \*[, kind, pattern, layer]) | Harvest the *rules* inside instruction files: one card per list item, paragraph or table row. |
-| [`skills`](_autosummary/toolery.harvest.html.md#toolery.harvest.skills)(root, \*[, kind])                | Harvest Claude Agent Skills (`SKILL.md` files) under `root` into cards.                       |
+| [`agents`](_autosummary/toolery.harvest.html.md#toolery.harvest.agents)(root, \*[, kind])                          | Harvest Claude Code subagent specs (`.claude/agents/*.md`) under `root`.                      |
+|----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------|
+| [`folder`](_autosummary/toolery.harvest.html.md#toolery.harvest.folder)(root, \*[, kind, pattern])                 | Harvest markdown/text documents under `root` into cards.                                      |
+| [`mcp`](_autosummary/toolery.harvest.html.md#toolery.harvest.mcp)(source, \*[, kind])                           | Harvest configured MCP servers from an MCP config (`.mcp.json` or similar).                   |
+| [`packages`](_autosummary/toolery.harvest.html.md#toolery.harvest.packages)(root, \*[, kind])                        | Harvest Python packages (dirs with a `pyproject.toml`) under `root`.                          |
+| [`rules`](_autosummary/toolery.harvest.html.md#toolery.harvest.rules)(root, \*[, kind, pattern, layer, overlays]) | Harvest the *rules* inside instruction files: one card per list item, paragraph or table row. |
+| [`skills`](_autosummary/toolery.harvest.html.md#toolery.harvest.skills)(root, \*[, kind])                          | Harvest Claude Agent Skills (`SKILL.md` files) under `root` into cards.                       |
+
+### toolery.harvest.OVERLAY_FILE *= 'overlay.yaml'*
+
+The source of a rendered specialisation, beside its `SKILL.md` (`skill layer-render`).
 
 ### toolery.harvest.SKIP_DIRS *= frozenset({'.Trash', '.git', '.mypy_cache', '.pytest_cache', '.ruff_cache', '.tox', '.trash', '.venv', '.worktrees', '_\_pycache_\_', 'node_modules', 'venv', 'worktrees'})*
 
@@ -840,7 +855,7 @@ Harvest Python packages (dirs with a `pyproject.toml`) under `root`.
 Scans `root/pyproject.toml` and `root/*/pyproject.toml` (the common
 folder-of-packages layout); name/description come from the `[project]` table.
 
-### toolery.harvest.rules(root, `*`, kind='rule', pattern='\*\*/SKILL.md', layer=None)
+### toolery.harvest.rules(root, `*`, kind='rule', pattern='\*\*/SKILL.md', layer=None, overlays=True)
 
 Harvest the *rules* inside instruction files: one card per list item, paragraph or table row.
 
@@ -856,6 +871,15 @@ present `rule_id` (a leading, set-off stable ID: `TR-3:`, `**TR-3**`),
 `overrides` (a tuple of the core rule IDs an `Overrides TR-3: ...` line replaces),
 `specialises` (the core skill named in the frontmatter’s `metadata`) and `layer`
 (the caller’s label for this root, e.g. `core` or a client’s name).
+
+A *rendered* specialisation (`skill layer-render`) has its overrides already applied, so
+its text no longer says what it replaces. With `overlays` (the default) the
+`overlay.yaml` beside such a `SKILL.md` is read, and each unit one of its items wrote
+gets that item’s `overrides` (the core rule ID, for an override by rule), `reason`,
+`origin` and `overlay_item` (its id). An item whose text is not in the `SKILL.md`
+(changed since the render), or is there twice, marks nothing. Needs PyYAML
+(`toolery[overlay]`); without it, or when an overlay cannot be read, a warning says so
+and the rules come without this.
 
 Card ids are unique within one call: `[layer/]owner:TR-3` for a rule with an ID (a
 repeated ID gets `#2`), else `[layer/]owner:L<line>`, which is positional and moves
@@ -1157,18 +1181,20 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-19 12:02 UTC** from commit 5c9216c on branch main, for **toolery 0.0.13** (from pyproject.toml).
+This documentation was built on **2026-12-22 08:57 UTC** from commit 776577f on branch main, for **toolery 0.0.13** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.13) is behind the latest release on PyPI (0.0.14): `pip install toolery` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 5c9216c0109d09a73c3ebef38cb1590ed1b829ad |
+| Commit              | 776577fa4c17af050c197d6d7876ec7474e7c8bb |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.13                                   |
+| Tags at this commit | none                                     |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/addaix/toolery        |
 
@@ -1177,9 +1203,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/toolery                                                                |
-| Run          | 50484745377                                                                   |
+| Run          | 51015888414                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | fa7a731ae4c9b777b9b8d89209736f68ffa0ef2c (in the history of the built commit) |
+| Event commit | 776577fa4c17af050c197d6d7876ec7474e7c8bb (in the history of the built commit) |
 
 ## Tools
 
@@ -1204,13 +1230,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.13, the same as the documented version.
+Latest release: 0.0.14, newer than the documented version (0.0.13).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/toolery && cd toolery
-git checkout 5c9216c0109d09a73c3ebef38cb1590ed1b829ad
+git checkout 776577fa4c17af050c197d6d7876ec7474e7c8bb
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -13,18 +13,23 @@ another generator that yields `Card` s — nothing else in the stack changes.
 
 ### Module Attributes
 
-| [`SKIP_DIRS`](#toolery.harvest.SKIP_DIRS)   | version control, bins, environments, caches, worktree copies.   |
-|--------------------------------------------------------------|-----------------------------------------------------------------|
+| [`SKIP_DIRS`](#toolery.harvest.SKIP_DIRS)    | version control, bins, environments, caches, worktree copies.                          |
+|---------------------------------------------------------------|----------------------------------------------------------------------------------------|
+| [`OVERLAY_FILE`](#toolery.harvest.OVERLAY_FILE) | The source of a rendered specialisation, beside its `SKILL.md` (`skill layer-render`). |
 
 ### Functions
 
-| [`agents`](#toolery.harvest.agents)(root, \*[, kind])                | Harvest Claude Code subagent specs (`.claude/agents/*.md`) under `root`.                      |
-|------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------|
-| [`folder`](#toolery.harvest.folder)(root, \*[, kind, pattern])       | Harvest markdown/text documents under `root` into cards.                                      |
-| [`mcp`](#toolery.harvest.mcp)(source, \*[, kind])                 | Harvest configured MCP servers from an MCP config (`.mcp.json` or similar).                   |
-| [`packages`](#toolery.harvest.packages)(root, \*[, kind])              | Harvest Python packages (dirs with a `pyproject.toml`) under `root`.                          |
-| [`rules`](#toolery.harvest.rules)(root, \*[, kind, pattern, layer]) | Harvest the *rules* inside instruction files: one card per list item, paragraph or table row. |
-| [`skills`](#toolery.harvest.skills)(root, \*[, kind])                | Harvest Claude Agent Skills (`SKILL.md` files) under `root` into cards.                       |
+| [`agents`](#toolery.harvest.agents)(root, \*[, kind])                          | Harvest Claude Code subagent specs (`.claude/agents/*.md`) under `root`.                      |
+|----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------|
+| [`folder`](#toolery.harvest.folder)(root, \*[, kind, pattern])                 | Harvest markdown/text documents under `root` into cards.                                      |
+| [`mcp`](#toolery.harvest.mcp)(source, \*[, kind])                           | Harvest configured MCP servers from an MCP config (`.mcp.json` or similar).                   |
+| [`packages`](#toolery.harvest.packages)(root, \*[, kind])                        | Harvest Python packages (dirs with a `pyproject.toml`) under `root`.                          |
+| [`rules`](#toolery.harvest.rules)(root, \*[, kind, pattern, layer, overlays]) | Harvest the *rules* inside instruction files: one card per list item, paragraph or table row. |
+| [`skills`](#toolery.harvest.skills)(root, \*[, kind])                          | Harvest Claude Agent Skills (`SKILL.md` files) under `root` into cards.                       |
+
+### toolery.harvest.OVERLAY_FILE *= 'overlay.yaml'*
+
+The source of a rendered specialisation, beside its `SKILL.md` (`skill layer-render`).
 
 ### toolery.harvest.SKIP_DIRS *= frozenset({'.Trash', '.git', '.mypy_cache', '.pytest_cache', '.ruff_cache', '.tox', '.trash', '.venv', '.worktrees', '_\_pycache_\_', 'node_modules', 'venv', 'worktrees'})*
 
@@ -65,7 +70,7 @@ Harvest Python packages (dirs with a `pyproject.toml`) under `root`.
 Scans `root/pyproject.toml` and `root/*/pyproject.toml` (the common
 folder-of-packages layout); name/description come from the `[project]` table.
 
-### toolery.harvest.rules(root, `*`, kind='rule', pattern='\*\*/SKILL.md', layer=None)
+### toolery.harvest.rules(root, `*`, kind='rule', pattern='\*\*/SKILL.md', layer=None, overlays=True)
 
 Harvest the *rules* inside instruction files: one card per list item, paragraph or table row.
 
@@ -81,6 +86,15 @@ present `rule_id` (a leading, set-off stable ID: `TR-3:`, `**TR-3**`),
 `overrides` (a tuple of the core rule IDs an `Overrides TR-3: ...` line replaces),
 `specialises` (the core skill named in the frontmatter’s `metadata`) and `layer`
 (the caller’s label for this root, e.g. `core` or a client’s name).
+
+A *rendered* specialisation (`skill layer-render`) has its overrides already applied, so
+its text no longer says what it replaces. With `overlays` (the default) the
+`overlay.yaml` beside such a `SKILL.md` is read, and each unit one of its items wrote
+gets that item’s `overrides` (the core rule ID, for an override by rule), `reason`,
+`origin` and `overlay_item` (its id). An item whose text is not in the `SKILL.md`
+(changed since the render), or is there twice, marks nothing. Needs PyYAML
+(`toolery[overlay]`); without it, or when an overlay cannot be read, a warning says so
+and the rules come without this.
 
 Card ids are unique within one call: `[layer/]owner:TR-3` for a rule with an ID (a
 repeated ID gets `#2`), else `[layer/]owner:L<line>`, which is positional and moves

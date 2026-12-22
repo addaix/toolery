@@ -273,6 +273,9 @@ another generator that yields <code class="docutils literal notranslate"><span c
 <tr class="row-odd"><td><p><a class="reference internal" href="#toolery.harvest.SKIP_DIRS" title="toolery.harvest.SKIP_DIRS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SKIP_DIRS</span></code></a></p></td>
 <td><p>version control, bins, environments, caches, worktree copies.</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#toolery.harvest.OVERLAY_FILE" title="toolery.harvest.OVERLAY_FILE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">OVERLAY_FILE</span></code></a></p></td>
+<td><p>The source of a rendered specialisation, beside its <code class="docutils literal notranslate"><span class="pre">SKILL.md</span></code> (<code class="docutils literal notranslate"><span class="pre">skill</span> <span class="pre">layer-render</span></code>).</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -292,7 +295,7 @@ another generator that yields <code class="docutils literal notranslate"><span c
 <tr class="row-even"><td><p><a class="reference internal" href="#toolery.harvest.packages" title="toolery.harvest.packages"><code class="xref py py-obj docutils literal notranslate"><span class="pre">packages</span></code></a>(root, *[, kind])</p></td>
 <td><p>Harvest Python packages (dirs with a <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>) under <code class="docutils literal notranslate"><span class="pre">root</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#toolery.harvest.rules" title="toolery.harvest.rules"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rules</span></code></a>(root, *[, kind, pattern, layer])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#toolery.harvest.rules" title="toolery.harvest.rules"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rules</span></code></a>(root, *[, kind, pattern, layer, overlays])</p></td>
 <td><p>Harvest the <em>rules</em> inside instruction files: one card per list item, paragraph or table row.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#toolery.harvest.skills" title="toolery.harvest.skills"><code class="xref py py-obj docutils literal notranslate"><span class="pre">skills</span></code></a>(root, *[, kind])</p></td>
@@ -301,6 +304,12 @@ another generator that yields <code class="docutils literal notranslate"><span c
 </tbody>
 </table>
 </div>
+<dl class="py data">
+<dt class="sig sig-object py" id="toolery.harvest.OVERLAY_FILE">
+<span class="sig-prename descclassname"><span class="pre">toolery.harvest.</span></span><span class="sig-name descname"><span class="pre">OVERLAY_FILE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'overlay.yaml'</span></span><a class="headerlink" href="#toolery.harvest.OVERLAY_FILE" title="Link to this definition">¶</a></dt>
+<dd><p>The source of a rendered specialisation, beside its <code class="docutils literal notranslate"><span class="pre">SKILL.md</span></code> (<code class="docutils literal notranslate"><span class="pre">skill</span> <span class="pre">layer-render</span></code>).</p>
+</dd></dl>
+
 <dl class="py data">
 <dt class="sig sig-object py" id="toolery.harvest.SKIP_DIRS">
 <span class="sig-prename descclassname"><span class="pre">toolery.harvest.</span></span><span class="sig-name descname"><span class="pre">SKIP_DIRS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({'.Trash',</span> <span class="pre">'.git',</span> <span class="pre">'.mypy_cache',</span> <span class="pre">'.pytest_cache',</span> <span class="pre">'.ruff_cache',</span> <span class="pre">'.tox',</span> <span class="pre">'.trash',</span> <span class="pre">'.venv',</span> <span class="pre">'.worktrees',</span> <span class="pre">'__pycache__',</span> <span class="pre">'node_modules',</span> <span class="pre">'venv',</span> <span class="pre">'worktrees'})</span></span><a class="headerlink" href="#toolery.harvest.SKIP_DIRS" title="Link to this definition">¶</a></dt>
@@ -352,7 +361,7 @@ folder-of-packages layout); name/description come from the <code class="docutils
 
 <dl class="py function">
 <dt class="sig sig-object py" id="toolery.harvest.rules">
-<span class="sig-prename descclassname"><span class="pre">toolery.harvest.</span></span><span class="sig-name descname"><span class="pre">rules</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'rule'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pattern</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'**/SKILL.md'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">layer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/toolery/harvest.html#rules"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#toolery.harvest.rules" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">toolery.harvest.</span></span><span class="sig-name descname"><span class="pre">rules</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'rule'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pattern</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'**/SKILL.md'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">layer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlays</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/toolery/harvest.html#rules"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#toolery.harvest.rules" title="Link to this definition">¶</a></dt>
 <dd><p>Harvest the <em>rules</em> inside instruction files: one card per list item, paragraph or table row.</p>
 <p>Where <a class="reference internal" href="#toolery.harvest.skills" title="toolery.harvest.skills"><code class="xref py py-func docutils literal notranslate"><span class="pre">skills()</span></code></a> answers “which skill is about X?” from descriptions, this answers
 “do we have a rule about X, and where?” from the bodies. <code class="docutils literal notranslate"><span class="pre">root</span></code> is a folder (files
@@ -366,6 +375,14 @@ present <code class="docutils literal notranslate"><span class="pre">rule_id</sp
 <code class="docutils literal notranslate"><span class="pre">overrides</span></code> (a tuple of the core rule IDs an <code class="docutils literal notranslate"><span class="pre">Overrides</span> <span class="pre">TR-3:</span> <span class="pre">...</span></code> line replaces),
 <code class="docutils literal notranslate"><span class="pre">specialises</span></code> (the core skill named in the frontmatter’s <code class="docutils literal notranslate"><span class="pre">metadata</span></code>) and <code class="docutils literal notranslate"><span class="pre">layer</span></code>
 (the caller’s label for this root, e.g. <code class="docutils literal notranslate"><span class="pre">core</span></code> or a client’s name).</p>
+<p>A <em>rendered</em> specialisation (<code class="docutils literal notranslate"><span class="pre">skill</span> <span class="pre">layer-render</span></code>) has its overrides already applied, so
+its text no longer says what it replaces. With <code class="docutils literal notranslate"><span class="pre">overlays</span></code> (the default) the
+<code class="docutils literal notranslate"><span class="pre">overlay.yaml</span></code> beside such a <code class="docutils literal notranslate"><span class="pre">SKILL.md</span></code> is read, and each unit one of its items wrote
+gets that item’s <code class="docutils literal notranslate"><span class="pre">overrides</span></code> (the core rule ID, for an override by rule), <code class="docutils literal notranslate"><span class="pre">reason</span></code>,
+<code class="docutils literal notranslate"><span class="pre">origin</span></code> and <code class="docutils literal notranslate"><span class="pre">overlay_item</span></code> (its id). An item whose text is not in the <code class="docutils literal notranslate"><span class="pre">SKILL.md</span></code>
+(changed since the render), or is there twice, marks nothing. Needs PyYAML
+(<code class="docutils literal notranslate"><span class="pre">toolery[overlay]</span></code>); without it, or when an overlay cannot be read, a warning says so
+and the rules come without this.</p>
 <p>Card ids are unique within one call: <code class="docutils literal notranslate"><span class="pre">[layer/]owner:TR-3</span></code> for a rule with an ID (a
 repeated ID gets <code class="docutils literal notranslate"><span class="pre">#2</span></code>), else <code class="docutils literal notranslate"><span class="pre">[layer/]owner:L&lt;line&gt;</span></code>, which is positional and moves
 when the file above it changes.</p>
@@ -443,6 +460,7 @@ and bins, version control and environments (<a class="reference internal" href="
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">toolery.harvest</a><ul>
+<li><a class="reference internal" href="#toolery.harvest.OVERLAY_FILE"><code class="docutils literal notranslate"><span class="pre">OVERLAY_FILE</span></code></a></li>
 <li><a class="reference internal" href="#toolery.harvest.SKIP_DIRS"><code class="docutils literal notranslate"><span class="pre">SKIP_DIRS</span></code></a></li>
 <li><a class="reference internal" href="#toolery.harvest.agents"><code class="docutils literal notranslate"><span class="pre">agents()</span></code></a></li>
 <li><a class="reference internal" href="#toolery.harvest.folder"><code class="docutils literal notranslate"><span class="pre">folder()</span></code></a></li>

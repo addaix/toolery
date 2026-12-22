@@ -5,19 +5,21 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-19 12:02 UTC** from commit <a href="https://github.com/addaix/toolery/commit/5c9216c0109d09a73c3ebef38cb1590ed1b829ad"><code>5c9216c</code></a> on branch <code>main</code>, for **toolery 0.0.13** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-22 08:57 UTC** from commit <a href="https://github.com/addaix/toolery/commit/776577fa4c17af050c197d6d7876ec7474e7c8bb"><code>776577f</code></a> on branch <code>main</code>, for **toolery 0.0.13** (from <code>pyproject.toml</code>).
 
-:::{note}
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+:::{warning}
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.13) is behind the latest release on PyPI (0.0.14): `pip install toolery` gives newer code than these docs describe.
 :::
 
 ## Source
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/addaix/toolery/commit/5c9216c0109d09a73c3ebef38cb1590ed1b829ad"><code>5c9216c0109d09a73c3ebef38cb1590ed1b829ad</code></a> |
+| Commit | <a href="https://github.com/addaix/toolery/commit/776577fa4c17af050c197d6d7876ec7474e7c8bb"><code>776577fa4c17af050c197d6d7876ec7474e7c8bb</code></a> |
 | Branch | <code>main</code> |
-| Tags at this commit | <code>0.0.13</code> |
+| Tags at this commit | none |
 | Working tree | clean |
 | Remote | <code>https://github.com/addaix/toolery</code> |
 
@@ -26,9 +28,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>addaix/toolery</code> |
-| Run | <a href="https://github.com/addaix/toolery/actions/runs/50484745377">50484745377</a> |
+| Run | <a href="https://github.com/addaix/toolery/actions/runs/51015888414">51015888414</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>fa7a731ae4c9b777b9b8d89209736f68ffa0ef2c</code> (in the history of the built commit) |
+| Event commit | <code>776577fa4c17af050c197d6d7876ec7474e7c8bb</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -53,13 +55,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/toolery/0.0.13/">0.0.13</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/toolery/0.0.14/">0.0.14</a>, newer than the documented version (0.0.13).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/toolery && cd toolery
-git checkout 5c9216c0109d09a73c3ebef38cb1590ed1b829ad
+git checkout 776577fa4c17af050c197d6d7876ec7474e7c8bb
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

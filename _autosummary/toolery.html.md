@@ -27,7 +27,7 @@ same seam).
 |-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------|
 | [`folder`](#toolery.folder)(root, \*[, kind, pattern])                  | Harvest markdown/text documents under `root` into cards.                                      |
 | [`skills`](#toolery.skills)(root, \*[, kind])                           | Harvest Claude Agent Skills (`SKILL.md` files) under `root` into cards.                       |
-| [`rules`](#toolery.rules)(root, \*[, kind, pattern, layer])            | Harvest the *rules* inside instruction files: one card per list item, paragraph or table row. |
+| [`rules`](#toolery.rules)(root, \*[, kind, pattern, layer, overlays])  | Harvest the *rules* inside instruction files: one card per list item, paragraph or table row. |
 | [`agents`](#toolery.agents)(root, \*[, kind])                           | Harvest Claude Code subagent specs (`.claude/agents/*.md`) under `root`.                      |
 | [`packages`](#toolery.packages)(root, \*[, kind])                         | Harvest Python packages (dirs with a `pyproject.toml`) under `root`.                          |
 | [`mcp`](#toolery.mcp)(source, \*[, kind])                            | Harvest configured MCP servers from an MCP config (`.mcp.json` or similar).                   |
@@ -294,7 +294,7 @@ from `cards` on each call (tokens are cached): about 0.1 s for 3,000 cards.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Card`](toolery.base.html.md#toolery.base.Card), [`float`](https://docs.python.org/3/builtins/functions.html#float)]]
 
-### toolery.rules(root, `*`, kind='rule', pattern='\*\*/SKILL.md', layer=None)
+### toolery.rules(root, `*`, kind='rule', pattern='\*\*/SKILL.md', layer=None, overlays=True)
 
 Harvest the *rules* inside instruction files: one card per list item, paragraph or table row.
 
@@ -310,6 +310,15 @@ present `rule_id` (a leading, set-off stable ID: `TR-3:`, `**TR-3**`),
 `overrides` (a tuple of the core rule IDs an `Overrides TR-3: ...` line replaces),
 `specialises` (the core skill named in the frontmatter’s `metadata`) and `layer`
 (the caller’s label for this root, e.g. `core` or a client’s name).
+
+A *rendered* specialisation (`skill layer-render`) has its overrides already applied, so
+its text no longer says what it replaces. With `overlays` (the default) the
+`overlay.yaml` beside such a `SKILL.md` is read, and each unit one of its items wrote
+gets that item’s `overrides` (the core rule ID, for an override by rule), `reason`,
+`origin` and `overlay_item` (its id). An item whose text is not in the `SKILL.md`
+(changed since the render), or is there twice, marks nothing. Needs PyYAML
+(`toolery[overlay]`); without it, or when an overlay cannot be read, a warning says so
+and the rules come without this.
 
 Card ids are unique within one call: `[layer/]owner:TR-3` for a rule with an ID (a
 repeated ID gets `#2`), else `[layer/]owner:L<line>`, which is positional and moves

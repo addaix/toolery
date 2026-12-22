@@ -66,7 +66,8 @@ List (or search) Python packages (dirs with pyproject.toml) under ROOT.
 
 Find the rules about QUERY inside the instruction files under ROOTS (SKILL.md folders, CLAUDE.md files).
 
-Answers “do we have a rule about X?”: one line per rule, its owner and [file:line](file:line).
+Answers “do we have a rule about X?”: one line per rule, its owner and [file:line](file:line), and the core
+rule it overrides (with the reason, for a specialisation rendered from an overlay.yaml).
 PATTERN picks the files in folder roots (e.g. “
 
 ```

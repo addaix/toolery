@@ -346,7 +346,8 @@ an on-disk index (incremental across runs — warm it first with <code class="do
 <dt class="sig sig-object py" id="toolery.cli.rules">
 <span class="sig-prename descclassname"><span class="pre">toolery.cli.</span></span><span class="sig-name descname"><span class="pre">rules</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">query</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">roots</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pattern</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'**/SKILL.md'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/toolery/cli.html#rules"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#toolery.cli.rules" title="Link to this definition">¶</a></dt>
 <dd><p>Find the rules about QUERY inside the instruction files under ROOTS (SKILL.md folders, CLAUDE.md files).</p>
-<p>Answers “do we have a rule about X?”: one line per rule, its owner and <a class="reference external" href="file:line">file:line</a>.
+<p>Answers “do we have a rule about X?”: one line per rule, its owner and <a class="reference external" href="file:line">file:line</a>, and the core
+rule it overrides (with the reason, for a specialisation rendered from an overlay.yaml).
 PATTERN picks the files in folder roots (e.g. “<a href="#id5"><span class="problematic" id="id6">**</span></a>/AGENTS.md”).</p>
 </dd></dl>
 
