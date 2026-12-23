@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterable, Iterator
+from dataclasses import replace
 from pathlib import Path
 
 from .base import Card
@@ -32,6 +33,46 @@ def _as_cards(source) -> Iterator[Card]:
         raise TypeError(f"cannot harvest cards from {type(source)}")
 
 
+def _same_asset(a: Card, b: Card) -> bool:
+    """Whether two cards with one id describe one asset: the same kind from the same source
+    (a symlink to a file is that file), or, without a source, cards that are equal."""
+    if a.kind != b.kind:
+        return False
+    if a.source_uri and b.source_uri:
+        return a.source_uri == b.source_uri or (
+            os.path.realpath(a.source_uri) == os.path.realpath(b.source_uri)
+        )
+    return a == b
+
+
+def _by_id(cards: Iterable[Card]) -> dict[str, Card]:
+    """The cards by id, one per asset.
+
+    An asset harvested again replaces its card. Another asset with a taken id keeps its
+    card under that id with ``#2``, ``#3``... (as :func:`~toolery.harvest.rules` numbers
+    a repeated rule ID); the first one keeps the id as it is.
+
+    >>> both = _by_id([Card('x', 'skill', 'x'), Card('x', 'package', 'x')])
+    >>> [(card_id, card.kind) for card_id, card in both.items()]
+    [('x', 'skill'), ('x#2', 'package')]
+    """
+    found: dict[str, Card] = {}
+    same_id: dict[str, list[tuple[str, Card]]] = {}  # given id -> (id kept under, card)
+    for card in cards:
+        twins = same_id.setdefault(card.id, [])
+        place = next((i for i, t in enumerate(twins) if _same_asset(t[1], card)), None)
+        if place is not None:
+            card_id = twins[place][0]
+            twins[place] = (card_id, card)
+        else:
+            card_id, n = card.id, len(twins) + 1
+            while card_id in found:
+                card_id, n = f"{card.id}#{max(n, 2)}", max(n, 2) + 1
+            twins.append((card_id, card))
+        found[card_id] = card if card_id == card.id else replace(card, id=card_id)
+    return found
+
+
 class Catalog:
     """A searchable catalog of :class:`~toolery.base.Card` s.
 
@@ -45,6 +86,8 @@ class Catalog:
     ['CSV deduper']
     >>> [c.name for c in cat.by_kind('skill')]
     ['CSV deduper', 'PDF reader']
+
+    Assets that share an id are all kept: a repeated id gets ``#2``.
     """
 
     def __init__(
@@ -53,7 +96,7 @@ class Catalog:
         *,
         search_backend: SearchBackend = lexical_search,
     ):
-        self._cards: dict[str, Card] = {c.id: c for c in cards}
+        self._cards: dict[str, Card] = _by_id(cards)
         self._search_backend = search_backend
 
     @property
