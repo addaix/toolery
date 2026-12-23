@@ -33,16 +33,17 @@ def _as_cards(source) -> Iterator[Card]:
         raise TypeError(f"cannot harvest cards from {type(source)}")
 
 
-def _same_asset(a: Card, b: Card) -> bool:
-    """Whether two cards with one id describe one asset: the same kind from the same source
-    (a symlink to a file is that file), or, without a source, cards that are equal."""
-    if a.kind != b.kind:
-        return False
-    if a.source_uri and b.source_uri:
-        return a.source_uri == b.source_uri or (
-            os.path.realpath(a.source_uri) == os.path.realpath(b.source_uri)
-        )
-    return a == b
+#: Where a card that shares its id keeps the id it was harvested with (in ``extra``)
+_GIVEN_ID = "given_id"
+
+
+def _asset_key(card: Card) -> tuple:
+    """What makes two cards one asset: the same kind, given id and source (a symlink to a
+    file is that file), or, without a source, the same text."""
+    given_id = card.extra.get(_GIVEN_ID, card.id)
+    if card.source_uri:
+        return card.kind, given_id, os.path.realpath(card.source_uri)
+    return card.kind, given_id, None, card.text, card.content_ref
 
 
 def _by_id(cards: Iterable[Card]) -> dict[str, Card]:
@@ -50,26 +51,29 @@ def _by_id(cards: Iterable[Card]) -> dict[str, Card]:
 
     An asset harvested again replaces its card. Another asset with a taken id keeps its
     card under that id with ``#2``, ``#3``... (as :func:`~toolery.harvest.rules` numbers
-    a repeated rule ID); the first one keeps the id as it is.
+    a repeated rule ID); the first one keeps the id as it is, so the numbers follow the
+    order of the cards.
 
     >>> both = _by_id([Card('x', 'skill', 'x'), Card('x', 'package', 'x')])
     >>> [(card_id, card.kind) for card_id, card in both.items()]
     [('x', 'skill'), ('x#2', 'package')]
     """
     found: dict[str, Card] = {}
-    same_id: dict[str, list[tuple[str, Card]]] = {}  # given id -> (id kept under, card)
+    ids: dict[tuple, str] = {}  # asset -> the id it is kept under
+    last_n: dict[str, int] = {}
     for card in cards:
-        twins = same_id.setdefault(card.id, [])
-        place = next((i for i, t in enumerate(twins) if _same_asset(t[1], card)), None)
-        if place is not None:
-            card_id = twins[place][0]
-            twins[place] = (card_id, card)
-        else:
-            card_id, n = card.id, len(twins) + 1
+        key = _asset_key(card)
+        if key not in ids:
+            given_id, card_id = card.extra.get(_GIVEN_ID, card.id), card.id
             while card_id in found:
-                card_id, n = f"{card.id}#{max(n, 2)}", max(n, 2) + 1
-            twins.append((card_id, card))
-        found[card_id] = card if card_id == card.id else replace(card, id=card_id)
+                n = last_n[given_id] = last_n.get(given_id, 1) + 1
+                card_id = f"{given_id}#{n}"
+            ids[key] = card_id
+        card_id = ids[key]
+        if card_id != card.id:
+            extra = {_GIVEN_ID: card.id, **card.extra}
+            card = replace(card, id=card_id, extra=extra)
+        found[card_id] = card
     return found
 
 

@@ -1,5 +1,6 @@
 """Assets that share an id are all kept, and one asset stays one card."""
 
+import time
 from pathlib import Path
 
 import pytest
@@ -66,6 +67,23 @@ def test_a_catalog_of_a_catalog_is_unchanged(tmp_path):
         _doc(tmp_path / name / "README.md", f"# {name}\n")
     cat = catalog(tmp_path / "one", tmp_path / "two")
     assert catalog(cat).cards == cat.cards
+
+
+def test_adding_what_a_catalog_holds_changes_nothing(tmp_path):
+    for name in ("one", "two"):
+        _doc(tmp_path / name / "README.md", f"# {name}\n")
+    one, two = tmp_path / "one", tmp_path / "two"
+    cat = catalog(one, two)
+    for _ in range(3):
+        cat = catalog(cat, two, one)
+        assert [(c.id, c.name) for c in cat] == [("README.md", "one"), ("README.md#2", "two")]
+
+
+def test_many_cards_of_one_id_take_no_time():
+    cards = [Card("x", "doc", "x", source_uri=f"/s/{i}") for i in range(3000)]
+    start = time.perf_counter()
+    assert len(catalog(cards)) == 3000
+    assert time.perf_counter() - start < 5
 
 
 @pytest.mark.parametrize("skipped", ["node_modules", ".venv", "worktrees", ".git"])
