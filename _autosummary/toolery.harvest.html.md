@@ -43,7 +43,8 @@ version control, bins, environments, caches, worktree copies.
 Harvest Claude Code subagent specs (`.claude/agents/*.md`) under `root`.
 
 Agent specs declare a YAML-frontmatter `name`; `.md` files without one are
-skipped. Pass a project root (finds `**/agents/*.md`) or an `agents` dir directly.
+skipped, and so are the folders in [`SKIP_DIRS`](#toolery.harvest.SKIP_DIRS). Pass a project root (finds
+`**/agents/*.md`) or an `agents` dir directly.
 
 ### toolery.harvest.folder(root, `*`, kind='doc', pattern='\*\*/\*.md')
 
@@ -52,7 +53,8 @@ Harvest markdown/text documents under `root` into cards.
 The card `id` is the path relative to `root`; `name` and `description`
 are read from frontmatter when present, else derived from the first heading
 and paragraph. `pattern` is a [`pathlib.Path.glob()`](https://docs.python.org/3/library/pathlib.html#pathlib.Path.glob) pattern (recursive
-by default via `**`).
+by default via `**`). Folders in [`SKIP_DIRS`](#toolery.harvest.SKIP_DIRS) (environments, version control,
+worktree copies…) are left out, unless `pattern` names one.
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Card`](toolery.base.html.md#toolery.base.Card)]

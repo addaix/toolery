@@ -15,7 +15,7 @@
 - [toolery.mcp_server](_autosummary/toolery.mcp_server.html.md): Expose a toolery catalog’s search as an MCP server — one search tool for agents.
 - [toolery.search](_autosummary/toolery.search.html.md): Search backends for toolery.
 - [For AI agents](ai-agents.html.md): toolery ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 08:57 UTC from commit 776577f on branch main, for toolery...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-23 17:45 UTC from commit 830e002 on branch main, for toolery...
 
 ## Optional
 

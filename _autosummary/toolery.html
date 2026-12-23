@@ -393,6 +393,7 @@ The full asset (a file, a package, a tool schema) is referenced by
 <span class="go">['CSV deduper', 'PDF reader']</span>
 </pre></div>
 </div>
+<p>Assets that share an id are all kept: a repeated id gets <code class="docutils literal notranslate"><span class="pre">#2</span></code>.</p>
 <dl class="field-list simple">
 </dl>
 <dl class="py method">
@@ -499,7 +500,8 @@ persist: if True, use ir’s file-backed store (incremental across runs via the<
 <span class="sig-prename descclassname"><span class="pre">toolery.</span></span><span class="sig-name descname"><span class="pre">agents</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'agent'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/toolery/harvest.html#agents"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#toolery.agents" title="Link to this definition">¶</a></dt>
 <dd><p>Harvest Claude Code subagent specs (<code class="docutils literal notranslate"><span class="pre">.claude/agents/*.md</span></code>) under <code class="docutils literal notranslate"><span class="pre">root</span></code>.</p>
 <p>Agent specs declare a YAML-frontmatter <code class="docutils literal notranslate"><span class="pre">name</span></code>; <code class="docutils literal notranslate"><span class="pre">.md</span></code> files without one are
-skipped. Pass a project root (finds <code class="docutils literal notranslate"><span class="pre">**/agents/*.md</span></code>) or an <code class="docutils literal notranslate"><span class="pre">agents</span></code> dir directly.</p>
+skipped, and so are the folders in <code class="xref py py-data docutils literal notranslate"><span class="pre">SKIP_DIRS</span></code>. Pass a project root (finds
+<code class="docutils literal notranslate"><span class="pre">**/agents/*.md</span></code>) or an <code class="docutils literal notranslate"><span class="pre">agents</span></code> dir directly.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -554,7 +556,8 @@ cards (e.g. <a class="reference internal" href="#toolery.skills" title="toolery.
 <p>The card <code class="docutils literal notranslate"><span class="pre">id</span></code> is the path relative to <code class="docutils literal notranslate"><span class="pre">root</span></code>; <code class="docutils literal notranslate"><span class="pre">name</span></code> and <code class="docutils literal notranslate"><span class="pre">description</span></code>
 are read from frontmatter when present, else derived from the first heading
 and paragraph. <code class="docutils literal notranslate"><span class="pre">pattern</span></code> is a <a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path.glob" title="(in Python v3.15)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">pathlib.Path.glob()</span></code></a> pattern (recursive
-by default via <code class="docutils literal notranslate"><span class="pre">**</span></code>).</p>
+by default via <code class="docutils literal notranslate"><span class="pre">**</span></code>). Folders in <code class="xref py py-data docutils literal notranslate"><span class="pre">SKIP_DIRS</span></code> (environments, version control,
+worktree copies…) are left out, unless <code class="docutils literal notranslate"><span class="pre">pattern</span></code> names one.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterator</span></code></a>[<a class="reference internal" href="toolery.base.html#toolery.base.Card" title="toolery.base.Card"><code class="xref py py-class docutils literal notranslate"><span class="pre">Card</span></code></a>]</span></p>
@@ -810,7 +813,7 @@ and bins, version control and environments (<code class="xref py py-data docutil
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=6b09a97f"></script>
+</div><script src="../_static/documentation_options.js?v=832ae8cf"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

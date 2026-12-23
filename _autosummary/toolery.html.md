@@ -95,6 +95,8 @@ A searchable catalog of [`Card`](toolery.base.html.md#toolery.base.Card) s.
 ['CSV deduper', 'PDF reader']
 ```
 
+Assets that share an id are all kept: a repeated id gets `#2`.
+
 #### by_kind(kind)
 
 All cards of a given `kind`.
@@ -177,7 +179,8 @@ Callable protocol every search backend satisfies.
 Harvest Claude Code subagent specs (`.claude/agents/*.md`) under `root`.
 
 Agent specs declare a YAML-frontmatter `name`; `.md` files without one are
-skipped. Pass a project root (finds `**/agents/*.md`) or an `agents` dir directly.
+skipped, and so are the folders in `SKIP_DIRS`. Pass a project root (finds
+`**/agents/*.md`) or an `agents` dir directly.
 
 ### toolery.bm25_search(query, cards, \*, limit=10, k1=1.2, b=0.75, tokenize=<function subject_tokens>, text=<function <lambda>>)
 
@@ -227,7 +230,8 @@ Harvest markdown/text documents under `root` into cards.
 The card `id` is the path relative to `root`; `name` and `description`
 are read from frontmatter when present, else derived from the first heading
 and paragraph. `pattern` is a [`pathlib.Path.glob()`](https://docs.python.org/3/library/pathlib.html#pathlib.Path.glob) pattern (recursive
-by default via `**`).
+by default via `**`). Folders in `SKIP_DIRS` (environments, version control,
+worktree copies…) are left out, unless `pattern` names one.
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Card`](toolery.base.html.md#toolery.base.Card)]

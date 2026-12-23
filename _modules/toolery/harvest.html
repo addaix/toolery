@@ -340,11 +340,12 @@
 <span class="sd">    The card ``id`` is the path relative to ``root``; ``name`` and ``description``</span>
 <span class="sd">    are read from frontmatter when present, else derived from the first heading</span>
 <span class="sd">    and paragraph. ``pattern`` is a :meth:`pathlib.Path.glob` pattern (recursive</span>
-<span class="sd">    by default via ``**``).</span>
+<span class="sd">    by default via ``**``). Folders in :data:`SKIP_DIRS` (environments, version control,</span>
+<span class="sd">    worktree copies...) are left out, unless ``pattern`` names one.</span>
 <span class="sd">    """</span>
     <span class="n">root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span><span class="o">.</span><span class="n">expanduser</span><span class="p">()</span>
     <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">root</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="n">pattern</span><span class="p">)):</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">_is_skipped</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">root</span><span class="p">,</span> <span class="n">pattern</span><span class="o">=</span><span class="n">pattern</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
             <span class="k">continue</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">text</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">errors</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">)</span>
@@ -398,12 +399,15 @@
 <span class="w">    </span><span class="sd">"""Harvest Claude Code subagent specs (``.claude/agents/*.md``) under ``root``.</span>
 
 <span class="sd">    Agent specs declare a YAML-frontmatter ``name``; ``.md`` files without one are</span>
-<span class="sd">    skipped. Pass a project root (finds ``**/agents/*.md``) or an ``agents`` dir directly.</span>
+<span class="sd">    skipped, and so are the folders in :data:`SKIP_DIRS`. Pass a project root (finds</span>
+<span class="sd">    ``**/agents/*.md``) or an ``agents`` dir directly.</span>
 <span class="sd">    """</span>
     <span class="n">root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span><span class="o">.</span><span class="n">expanduser</span><span class="p">()</span>
     <span class="n">paths</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">root</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">"*.md"</span><span class="p">))</span> <span class="k">if</span> <span class="n">root</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"agents"</span> <span class="k">else</span> <span class="nb">set</span><span class="p">()</span>
     <span class="n">paths</span> <span class="o">|=</span> <span class="nb">set</span><span class="p">(</span><span class="n">root</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">"**/agents/*.md"</span><span class="p">))</span>
     <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">paths</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">_is_skipped</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">root</span><span class="p">):</span>
+            <span class="k">continue</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">meta</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_parse_frontmatter</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">errors</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">))</span>
         <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
@@ -641,6 +645,18 @@
      <span class="s2">".mypy_cache"</span><span class="p">,</span> <span class="s2">".pytest_cache"</span><span class="p">,</span> <span class="s2">".ruff_cache"</span><span class="p">,</span> <span class="s2">"worktrees"</span><span class="p">,</span> <span class="s2">".worktrees"</span><span class="p">}</span>
 <span class="p">)</span>  <span class="c1"># fmt: skip</span>
 <span class="sd">"""Folders never walked: version control, bins, environments, caches, worktree copies."""</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_skipped</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">pattern</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="n">skip</span><span class="o">=</span><span class="n">SKIP_DIRS</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether a folder between ``root`` and ``path`` is in ``skip`` and not named by ``pattern``.</span>
+
+<span class="sd">    &gt;&gt;&gt; _is_skipped(Path("r/node_modules/x/README.md"), Path("r"))</span>
+<span class="sd">    True</span>
+<span class="sd">    &gt;&gt;&gt; _is_skipped(Path("r/.venv/a.md"), Path("r"), pattern=".venv/*.md")</span>
+<span class="sd">    False</span>
+<span class="sd">    """</span>
+    <span class="n">folders</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">relative_to</span><span class="p">(</span><span class="n">root</span><span class="p">)</span><span class="o">.</span><span class="n">parts</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+    <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="n">f</span> <span class="ow">in</span> <span class="n">skip</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">folders</span> <span class="k">if</span> <span class="n">f</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">Path</span><span class="p">(</span><span class="n">pattern</span><span class="p">)</span><span class="o">.</span><span class="n">parts</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_walk</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">pattern</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">skip</span><span class="o">=</span><span class="n">SKIP_DIRS</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
@@ -905,7 +921,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=6b09a97f"></script>
+</div><script src="../../_static/documentation_options.js?v=832ae8cf"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

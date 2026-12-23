@@ -1,4 +1,4 @@
-> built 2026-12-22 08:57 UTC from 776577f (main) · toolery 0.0.13. Details: build_info.json
+> built 2026-12-23 17:45 UTC from 830e002 (main) · toolery 0.0.14. Details: build_info.json
 
 # index.html.md
 
@@ -11,7 +11,7 @@ A searchable, self-maintaining catalog over any corpus of tools, skills, agents,
 > and find me X.”* It takes it from there.
 
 > **For agents, engineers, and control freaks:** welcome, the rest of this README is yours —
-> and there’s an [`AGENTS.md`](AGENTS.md) with the canonical brief + module map.
+> and there’s an [`AGENTS.md`]() with the canonical brief + module map.
 
 Point `toolery` at a collection of heterogeneous assets — Claude skills, agent specs,
 MCP tools, docs, or packages — and get **one** searchable catalog: ask  *“what do I
@@ -176,7 +176,7 @@ gh skill install thorwhalen/toolery toolery-dev    # developer: extend & maintai
 ```
 
 They also ride along inside the wheel (`toolery/data/skills/`) and mirror to `.claude/skills/`
-for Claude Code. Canonical agent instructions live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
+for Claude Code. Canonical agent instructions live in [`AGENTS.md`]() (`CLAUDE.md` is
 a thin shim over it).
 
 ## Status
@@ -297,6 +297,8 @@ A searchable catalog of [`Card`](_autosummary/toolery.base.html.md#toolery.base.
 ['CSV deduper', 'PDF reader']
 ```
 
+Assets that share an id are all kept: a repeated id gets `#2`.
+
 #### by_kind(kind)
 
 All cards of a given `kind`.
@@ -379,7 +381,8 @@ Callable protocol every search backend satisfies.
 Harvest Claude Code subagent specs (`.claude/agents/*.md`) under `root`.
 
 Agent specs declare a YAML-frontmatter `name`; `.md` files without one are
-skipped. Pass a project root (finds `**/agents/*.md`) or an `agents` dir directly.
+skipped, and so are the folders in `SKIP_DIRS`. Pass a project root (finds
+`**/agents/*.md`) or an `agents` dir directly.
 
 ### toolery.bm25_search(query, cards, \*, limit=10, k1=1.2, b=0.75, tokenize=<function subject_tokens>, text=<function <lambda>>)
 
@@ -429,7 +432,8 @@ Harvest markdown/text documents under `root` into cards.
 The card `id` is the path relative to `root`; `name` and `description`
 are read from frontmatter when present, else derived from the first heading
 and paragraph. `pattern` is a [`pathlib.Path.glob()`](https://docs.python.org/3/library/pathlib.html#pathlib.Path.glob) pattern (recursive
-by default via `**`).
+by default via `**`). Folders in `SKIP_DIRS` (environments, version control,
+worktree copies…) are left out, unless `pattern` names one.
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Card`](_autosummary/toolery.base.html.md#toolery.base.Card)]
@@ -828,7 +832,8 @@ version control, bins, environments, caches, worktree copies.
 Harvest Claude Code subagent specs (`.claude/agents/*.md`) under `root`.
 
 Agent specs declare a YAML-frontmatter `name`; `.md` files without one are
-skipped. Pass a project root (finds `**/agents/*.md`) or an `agents` dir directly.
+skipped, and so are the folders in [`SKIP_DIRS`](_autosummary/toolery.harvest.html.md#toolery.harvest.SKIP_DIRS). Pass a project root (finds
+`**/agents/*.md`) or an `agents` dir directly.
 
 ### toolery.harvest.folder(root, `*`, kind='doc', pattern='\*\*/\*.md')
 
@@ -837,7 +842,8 @@ Harvest markdown/text documents under `root` into cards.
 The card `id` is the path relative to `root`; `name` and `description`
 are read from frontmatter when present, else derived from the first heading
 and paragraph. `pattern` is a [`pathlib.Path.glob()`](https://docs.python.org/3/library/pathlib.html#pathlib.Path.glob) pattern (recursive
-by default via `**`).
+by default via `**`). Folders in [`SKIP_DIRS`](_autosummary/toolery.harvest.html.md#toolery.harvest.SKIP_DIRS) (environments, version control,
+worktree copies…) are left out, unless `pattern` names one.
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Card`](_autosummary/toolery.base.html.md#toolery.base.Card)]
@@ -1181,18 +1187,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 08:57 UTC** from commit 776577f on branch main, for **toolery 0.0.13** (from pyproject.toml).
+This documentation was built on **2026-12-23 17:45 UTC** from commit 830e002 on branch main, for **toolery 0.0.14** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.13) is behind the latest release on PyPI (0.0.14): `pip install toolery` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 776577fa4c17af050c197d6d7876ec7474e7c8bb |
+| Commit              | 830e0023b296a59172d174e91c92cadfde958c08 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -1203,15 +1207,15 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/toolery                                                                |
-| Run          | 51015888414                                                                   |
+| Run          | 51397407142                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 776577fa4c17af050c197d6d7876ec7474e7c8bb (in the history of the built commit) |
+| Event commit | 830e0023b296a59172d174e91c92cadfde958c08 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.26  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -1230,14 +1234,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.14, newer than the documented version (0.0.13).
+Latest release: 0.0.14, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/toolery && cd toolery
-git checkout 776577fa4c17af050c197d6d7876ec7474e7c8bb
-pip install "epythet==0.2.26"
+git checkout 830e0023b296a59172d174e91c92cadfde958c08
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
