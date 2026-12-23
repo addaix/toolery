@@ -1,5 +1,7 @@
 """Assets that share an id are all kept, and one asset stays one card."""
 
+from pathlib import Path
+
 import pytest
 
 from toolery import Card, catalog, packages, skills
@@ -74,12 +76,13 @@ def test_documents_and_agents_in_environments_are_left_out(tmp_path, skipped):
     _doc(tmp_path / ".claude/agents/reviewer.md", agent.format("real"))
     _doc(tmp_path / skipped / "c/.claude/agents/reviewer.md", agent.format("copy"))
     assert [c.description for c in agents(tmp_path)] == ["real"]
-    ids = {c.id for c in folder(tmp_path)}
-    assert "docs/guide.md" in ids and not any(skipped in i.split("/") for i in ids)
+    ids = {Path(c.id) for c in folder(tmp_path)}  # an id uses the system's separator
+    assert Path("docs/guide.md") in ids and not any(skipped in i.parts for i in ids)
 
 
 def test_a_skipped_folder_is_read_when_asked_for(tmp_path):
     _doc(tmp_path / "worktrees/a/README.md", "# A\n")
-    assert [c.id for c in folder(tmp_path / "worktrees")] == ["a/README.md"]
+    ids = [Path(c.id) for c in folder(tmp_path / "worktrees")]
+    assert ids == [Path("a/README.md")]
     named = folder(tmp_path, pattern="worktrees/**/*.md")
-    assert [c.id for c in named] == ["worktrees/a/README.md"]
+    assert [Path(c.id) for c in named] == [Path("worktrees/a/README.md")]

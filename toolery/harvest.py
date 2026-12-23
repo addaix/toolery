@@ -392,7 +392,7 @@ def _is_skipped(path: Path, root: Path, *, pattern: str = "", skip=SKIP_DIRS) ->
     False
     """
     folders = path.relative_to(root).parts[:-1]
-    return any(f in skip for f in folders if f not in pattern.split("/"))
+    return any(f in skip for f in folders if f not in Path(pattern).parts)
 
 
 def _walk(root: Path, pattern: str, *, skip=SKIP_DIRS) -> Iterator[Path]:
