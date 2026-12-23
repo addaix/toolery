@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterable, Iterator
+from dataclasses import replace
 from pathlib import Path
 
 from .base import Card
@@ -32,6 +33,50 @@ def _as_cards(source) -> Iterator[Card]:
         raise TypeError(f"cannot harvest cards from {type(source)}")
 
 
+#: Where a card that shares its id keeps the id it was harvested with (in ``extra``)
+_GIVEN_ID = "given_id"
+
+
+def _asset_key(card: Card) -> tuple:
+    """What makes two cards one asset: the same kind, given id and source (a symlink to a
+    file is that file), or, without a source, the same text."""
+    given_id = card.extra.get(_GIVEN_ID, card.id)
+    if card.source_uri:
+        return card.kind, given_id, os.path.realpath(card.source_uri)
+    return card.kind, given_id, None, card.text, card.content_ref
+
+
+def _by_id(cards: Iterable[Card]) -> dict[str, Card]:
+    """The cards by id, one per asset.
+
+    An asset harvested again replaces its card. Another asset with a taken id keeps its
+    card under that id with ``#2``, ``#3``... (as :func:`~toolery.harvest.rules` numbers
+    a repeated rule ID); the first one keeps the id as it is, so the numbers follow the
+    order of the cards.
+
+    >>> both = _by_id([Card('x', 'skill', 'x'), Card('x', 'package', 'x')])
+    >>> [(card_id, card.kind) for card_id, card in both.items()]
+    [('x', 'skill'), ('x#2', 'package')]
+    """
+    found: dict[str, Card] = {}
+    ids: dict[tuple, str] = {}  # asset -> the id it is kept under
+    last_n: dict[str, int] = {}
+    for card in cards:
+        key = _asset_key(card)
+        if key not in ids:
+            given_id, card_id = card.extra.get(_GIVEN_ID, card.id), card.id
+            while card_id in found:
+                n = last_n[given_id] = last_n.get(given_id, 1) + 1
+                card_id = f"{given_id}#{n}"
+            ids[key] = card_id
+        card_id = ids[key]
+        if card_id != card.id:
+            extra = {_GIVEN_ID: card.id, **card.extra}
+            card = replace(card, id=card_id, extra=extra)
+        found[card_id] = card
+    return found
+
+
 class Catalog:
     """A searchable catalog of :class:`~toolery.base.Card` s.
 
@@ -45,6 +90,8 @@ class Catalog:
     ['CSV deduper']
     >>> [c.name for c in cat.by_kind('skill')]
     ['CSV deduper', 'PDF reader']
+
+    Assets that share an id are all kept: a repeated id gets ``#2``.
     """
 
     def __init__(
@@ -53,7 +100,7 @@ class Catalog:
         *,
         search_backend: SearchBackend = lexical_search,
     ):
-        self._cards: dict[str, Card] = {c.id: c for c in cards}
+        self._cards: dict[str, Card] = _by_id(cards)
         self._search_backend = search_backend
 
     @property

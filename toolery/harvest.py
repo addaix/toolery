@@ -89,11 +89,12 @@ def folder(root, *, kind: str = "doc", pattern: str = "**/*.md") -> Iterator[Car
     The card ``id`` is the path relative to ``root``; ``name`` and ``description``
     are read from frontmatter when present, else derived from the first heading
     and paragraph. ``pattern`` is a :meth:`pathlib.Path.glob` pattern (recursive
-    by default via ``**``).
+    by default via ``**``). Folders in :data:`SKIP_DIRS` (environments, version control,
+    worktree copies...) are left out, unless ``pattern`` names one.
     """
     root = Path(root).expanduser()
     for path in sorted(root.glob(pattern)):
-        if not path.is_file():
+        if _is_skipped(path, root, pattern=pattern) or not path.is_file():
             continue
         try:
             text = path.read_text(errors="ignore")
@@ -141,12 +142,15 @@ def agents(root, *, kind="agent"):
     """Harvest Claude Code subagent specs (``.claude/agents/*.md``) under ``root``.
 
     Agent specs declare a YAML-frontmatter ``name``; ``.md`` files without one are
-    skipped. Pass a project root (finds ``**/agents/*.md``) or an ``agents`` dir directly.
+    skipped, and so are the folders in :data:`SKIP_DIRS`. Pass a project root (finds
+    ``**/agents/*.md``) or an ``agents`` dir directly.
     """
     root = Path(root).expanduser()
     paths = set(root.glob("*.md")) if root.name == "agents" else set()
     paths |= set(root.glob("**/agents/*.md"))
     for path in sorted(paths):
+        if _is_skipped(path, root):
+            continue
         try:
             meta, _ = _parse_frontmatter(path.read_text(errors="ignore"))
         except OSError:
@@ -377,6 +381,18 @@ SKIP_DIRS = frozenset(
      ".mypy_cache", ".pytest_cache", ".ruff_cache", "worktrees", ".worktrees"}
 )  # fmt: skip
 """Folders never walked: version control, bins, environments, caches, worktree copies."""
+
+
+def _is_skipped(path: Path, root: Path, *, pattern: str = "", skip=SKIP_DIRS) -> bool:
+    """Whether a folder between ``root`` and ``path`` is in ``skip`` and not named by ``pattern``.
+
+    >>> _is_skipped(Path("r/node_modules/x/README.md"), Path("r"))
+    True
+    >>> _is_skipped(Path("r/.venv/a.md"), Path("r"), pattern=".venv/*.md")
+    False
+    """
+    folders = path.relative_to(root).parts[:-1]
+    return any(f in skip for f in folders if f not in Path(pattern).parts)
 
 
 def _walk(root: Path, pattern: str, *, skip=SKIP_DIRS) -> Iterator[Path]:
