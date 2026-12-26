@@ -40,7 +40,7 @@ CLI: `toolery search|skills|rules|agents|packages|discover|mine|index|serve`.
 ## Core model (one paragraph)
 
 Every asset becomes a `Card` (`id, kind, name, description, tags, source_uri, content_ref`).
-A `Catalog` answers queries through a pluggable **`search_backend`** — default `lexical_search`
+A `Catalog` answers queries through a pluggable **`search_backend`** — default `keyword_search`
 (zero deps); `IrBackend` (semantic); `IrFederatedBackend` (one `ir` corpus per kind, fused
 with RRF + calibrated abstention). Harvesters (`folder, skills, agents, packages, mcp`) are
 just generators of `Card`s, so a new asset kind is one function.
@@ -50,7 +50,7 @@ just generators of `Card`s, so a new asset kind is one function.
 | Module | Responsibility |
 |---|---|
 | `toolery/base.py` | the `Card` dataclass |
-| `toolery/search.py` | `lexical_search`, `bm25_search` (many short similar cards) + the `SearchBackend` protocol |
+| `toolery/search.py` | `keyword_search` (the default), `lexical_search`, `bm25_search` (many short similar cards) + the `SearchBackend` protocol |
 | `toolery/harvest.py` | harvesters: `folder`, `skills`, `rules` (units inside instruction files, with rule IDs, `metadata.specialises` layers, and what a rendered specialisation's `overlay.yaml` says of them), `agents`, `packages`, `mcp` |
 | `toolery/catalog.py` | `Catalog` + the `catalog()` facade |
 | `toolery/ir_backend.py` | `IrBackend`, `IrFederatedBackend` (optional — needs `ir`) |

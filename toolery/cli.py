@@ -14,9 +14,9 @@ def search(query, source, *, kind="doc", limit=10, pattern="**/*.md", semantic=F
     """
     from .catalog import catalog
     from .harvest import folder
-    from .search import lexical_search
+    from .search import keyword_search
 
-    backend = lexical_search
+    backend = keyword_search
     if semantic:
         from .ir_backend import IrBackend
 

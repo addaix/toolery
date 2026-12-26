@@ -72,14 +72,15 @@ yields `Card`s — nothing else changes.
 
 `catalog(...)` and `Catalog(...)` accept a `search_backend` — any callable
 `(query, cards, *, limit) -> [(card, score), ...]`. The default,
-`toolery.lexical_search`, needs no dependencies. A semantic backend built on the
+`toolery.keyword_search`, needs no dependencies: BM25 over the words that carry a subject,
+so "which of my tools parses pdfs?" finds "parse a pdf". A semantic backend built on the
 [`ir`](https://github.com/thorwhalen/ir) retrieval substrate drops into the same seam,
 so you can start lexical and upgrade to embeddings without changing your calling code.
 
 ```python
-from toolery import Catalog, lexical_search, IrBackend
+from toolery import Catalog, keyword_search, IrBackend
 
-cat = Catalog(cards, search_backend=lexical_search)  # zero-dependency default
+cat = Catalog(cards, search_backend=keyword_search)  # zero-dependency default
 cat = Catalog(
     cards, search_backend=IrBackend()
 )  # embeddings — pip install 'toolery[ir]'

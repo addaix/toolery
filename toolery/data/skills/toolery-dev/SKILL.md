@@ -21,7 +21,7 @@ skill is the how-to for the common contributor tasks.
 
 `Card` (`base.py`) is the normalized asset record. Harvesters (`harvest.py`) yield `Card`s.
 `Catalog` (`catalog.py`) holds them and searches through a pluggable `search_backend`
-(`search.py`: `lexical_search`; `ir_backend.py`: `IrBackend`, `IrFederatedBackend`).
+(`search.py`: `keyword_search`, the default; `ir_backend.py`: `IrBackend`, `IrFederatedBackend`).
 `contrib.py` is ecosystem presets; `mcp_server.py` exposes search as an MCP tool; `cli.py` is
 `cw` dispatch.
 

@@ -1,7 +1,7 @@
 """The :class:`Catalog` — a searchable collection of cards, and the ``catalog`` facade.
 
 ``Catalog`` holds normalized cards and answers queries through a pluggable
-``search_backend`` (default: the zero-dependency :func:`~toolery.search.lexical_search`).
+``search_backend`` (default: the zero-dependency :func:`~toolery.search.keyword_search`).
 The :func:`catalog` function is the one-liner entry point: hand it folders, skill
 roots, harvester iterables, or bare cards, and get a ready-to-search catalog.
 """
@@ -15,7 +15,7 @@ from pathlib import Path
 
 from .base import Card
 from .harvest import folder
-from .search import SearchBackend, lexical_search
+from .search import SearchBackend, keyword_search
 
 
 def _as_cards(source) -> Iterator[Card]:
@@ -98,7 +98,7 @@ class Catalog:
         self,
         cards: Iterable[Card] = (),
         *,
-        search_backend: SearchBackend = lexical_search,
+        search_backend: SearchBackend = keyword_search,
     ):
         self._cards: dict[str, Card] = _by_id(cards)
         self._search_backend = search_backend
@@ -134,7 +134,7 @@ class Catalog:
         return f"{type(self).__name__}({len(self)} cards, kinds={self.kinds})"
 
 
-def catalog(*sources, search_backend: SearchBackend = lexical_search) -> Catalog:
+def catalog(*sources, search_backend: SearchBackend = keyword_search) -> Catalog:
     """Build a :class:`Catalog` from one or more sources.
 
     A *source* is a folder path (harvested as markdown), a harvester iterable of

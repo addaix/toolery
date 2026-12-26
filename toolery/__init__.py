@@ -5,7 +5,7 @@ specs, MCP tools, docs, or packages — and get one searchable catalog: ask *"wh
 I already have for X?"* and get a ranked answer, not fifty schemas.
 
 Everything is projected onto a uniform :class:`Card`; a pluggable ``search_backend``
-answers queries (the default is a zero-dependency lexical scorer, so it works out of
+answers queries (the default is a zero-dependency keyword search, so it works out of
 the box; a semantic backend built on the ``ir`` retrieval substrate drops into the
 same seam).
 
@@ -24,7 +24,13 @@ from .catalog import Catalog, catalog
 from .harvest import agents, folder, mcp, packages, rules, skills
 from .ir_backend import IrBackend, IrFederatedBackend
 from .mcp_server import make_server, search_tool
-from .search import SearchBackend, bm25_search, lexical_search, rule_search
+from .search import (
+    SearchBackend,
+    bm25_search,
+    keyword_search,
+    lexical_search,
+    rule_search,
+)
 
 from importlib.metadata import PackageNotFoundError as _PkgNotFound
 from importlib.metadata import version as _pkg_version
@@ -44,6 +50,7 @@ __all__ = [
     "agents",
     "packages",
     "mcp",
+    "keyword_search",
     "lexical_search",
     "bm25_search",
     "rule_search",
