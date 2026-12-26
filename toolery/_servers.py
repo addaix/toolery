@@ -111,15 +111,15 @@ def _host(url) -> str:
         return ""
     try:
         parts = urlsplit(url)
-        host = (parts.hostname or "").partition("%")[0]  # an IPv6 zone is no host
+        host = parts.hostname or ""
     except ValueError:
         return ""
     if "@" in parts.path + parts.query + parts.fragment:
         return ""  # an unescaped "/" in the user part ends the host too early
     if _HOST.fullmatch(host):
         return host
-    try:
-        return str(ipaddress.ip_address(host)) if ":" in host else ""
+    try:  # without the zone that an IPv6 address may name
+        return str(ipaddress.IPv6Address(host.partition("%")[0]))
     except ValueError:
         return ""
 
