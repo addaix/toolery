@@ -18,6 +18,7 @@ import warnings
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 
+from ._servers import server_blurb
 from .base import Card
 
 _FM_KEY = re.compile(r"^([A-Za-z0-9_-]+)\s*:(.*)$")
@@ -232,6 +233,9 @@ def mcp(source, *, kind="mcp"):
     """Harvest configured MCP servers from an MCP config (``.mcp.json`` or similar).
 
     ``source`` may be the config file itself or a directory containing a ``.mcp.json``.
+    A server without a ``description`` is described by its command and package, or by
+    its host; its arguments, address and environment are left out. When neither can be
+    told with certainty, the description is empty.
     """
     import json
 
@@ -247,17 +251,11 @@ def mcp(source, *, kind="mcp"):
         return
     servers = data.get("mcpServers") or data.get("servers") or {}
     for name, spec in servers.items():
-        if isinstance(spec, dict):
-            endpoint = spec.get("command") or spec.get("url") or ""
-            args = " ".join(spec.get("args", []) or [])
-            desc = (spec.get("description") or f"{endpoint} {args}").strip()
-        else:
-            desc = str(spec)
         yield Card(
             id=name,
             kind=kind,
             name=name,
-            description=desc,
+            description=server_blurb(spec),
             source_uri=str(path),
             content_ref=str(path),
         )
