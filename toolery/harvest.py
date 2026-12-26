@@ -18,6 +18,7 @@ import warnings
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 
+from ._servers import server_blurb
 from .base import Card
 
 _FM_KEY = re.compile(r"^([A-Za-z0-9_-]+)\s*:(.*)$")
@@ -228,82 +229,13 @@ def packages(root, *, kind="package"):
         )
 
 
-#: Commands that run a package given among their arguments: the words that may stand
-#: before it, and the options whose value is the package. Any other option ends the
-#: search for it, since the word that follows may be the option's value.
-_NODE_RUNNER = ({"-y", "--yes", "-q", "--quiet"}, {"-p", "--package"})
-_PACKAGE_RUNNERS = {
-    "npx": _NODE_RUNNER,
-    "bunx": _NODE_RUNNER,
-    "pnpx": _NODE_RUNNER,
-    "npm": ({"exec", "x", *_NODE_RUNNER[0]}, _NODE_RUNNER[1]),
-    "pnpm": ({"dlx", *_NODE_RUNNER[0]}, _NODE_RUNNER[1]),
-    "yarn": ({"dlx", *_NODE_RUNNER[0]}, _NODE_RUNNER[1]),
-    "uvx": ({"-q", "--quiet"}, {"--from"}),
-    "pipx": ({"run", "-q", "--quiet"}, {"--spec"}),
-    "python": (None, {"-m"}),  # None: a word without an option is a script
-    "python3": (None, {"-m"}),
-    "docker": ({"run", "-i", "--interactive", "--init", "--rm", "-t", "-it"}, set()),
-}
-_PACKAGE = re.compile(r"@?[a-z0-9][\w.-]*(/[\w.-]+)*([@:=]=?[\w.^~-]+)?", re.IGNORECASE)
-
-
-def _server_blurb(spec) -> str:
-    """What an MCP server runs, in a few words: its command and package, or its host.
-
-    Never its arguments, or its address in full: a catalog is shown to agents and may be
-    indexed on disk, and those can hold values that are only for the server.
-
-    >>> _server_blurb({'command': 'npx', 'args': ['-y', '@acme/files', '--key', 'k1']})
-    'npx @acme/files'
-    >>> _server_blurb({'command': '/opt/bin/notes-server', 'args': ['--key', 'k1']})
-    'notes-server'
-    >>> _server_blurb({'url': 'https://mcp.example.com/k1/sse?key=k2'})
-    'mcp.example.com'
-    """
-    from urllib.parse import urlsplit
-
-    if isinstance(spec, str):
-        spec = {"url" if "://" in spec else "command": spec}
-    if not isinstance(spec, dict):
-        return ""
-    if description := spec.get("description"):
-        return str(description)
-    if not spec.get("command"):
-        try:
-            return urlsplit(str(spec.get("url") or "")).hostname or ""
-        except ValueError:
-            return ""
-    words = [*_words(spec["command"]), *_words(spec.get("args"))]
-    while words and "=" in words[0]:  # a variable set for the command
-        del words[0]
-    if not words or "://" in words[0]:
-        return ""
-    command = re.split(r"[/\\]", words[0])[-1]
-    runner = re.sub(r"\.(cmd|exe|bat)$", "", command.lower())
-    if runner in _PACKAGE_RUNNERS:
-        skipped, options = _PACKAGE_RUNNERS[runner]
-        rest = iter(words[1:])
-        word = next((w for w in rest if w not in (skipped or ())), "")
-        package = next(rest, "") if word in options else word
-        if _PACKAGE.fullmatch(package) and (word in options or skipped is not None):
-            return f"{command} {package}"
-    return command
-
-
-def _words(value) -> list[str]:
-    """The words of a command or of its arguments, given as one string or as a list."""
-    if isinstance(value, str):
-        return value.split()
-    return [str(word) for word in value] if isinstance(value, list) else []
-
-
 def mcp(source, *, kind="mcp"):
     """Harvest configured MCP servers from an MCP config (``.mcp.json`` or similar).
 
     ``source`` may be the config file itself or a directory containing a ``.mcp.json``.
     A server without a ``description`` is described by its command and package, or by
-    its host; its arguments, address and environment are left out.
+    its host; its arguments, address and environment are left out. When neither can be
+    told with certainty, the description is empty.
     """
     import json
 
@@ -323,7 +255,7 @@ def mcp(source, *, kind="mcp"):
             id=name,
             kind=kind,
             name=name,
-            description=_server_blurb(spec),
+            description=server_blurb(spec),
             source_uri=str(path),
             content_ref=str(path),
         )

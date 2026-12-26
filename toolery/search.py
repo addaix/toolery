@@ -128,11 +128,11 @@ def _subject_tokens(text: str, stopwords: frozenset) -> tuple[str, ...]:
     return tuple(_stem(t) for t in _WORD.findall(_fold(text)) if t not in stopwords)
 
 
-def subject_tokens(text: str, *, stopwords: frozenset = STOPWORDS) -> list[str]:
+def subject_tokens(text: str, *, stopwords: frozenset = RULE_STOPWORDS) -> list[str]:
     """The stemmed tokens of ``text`` that carry a subject (cached per text).
 
     >>> subject_tokens('Do we have a rule about hard-wrapping Markdown?')
-    ['rul', 'hard', 'wrap', 'markdown']
+    ['hard', 'wrap', 'markdown']
     >>> subject_tokens('Réservation à l’hôtel')
     ['reservation', 'l', 'hotel']
     """
@@ -146,7 +146,7 @@ def bm25_search(
     limit: int = 10,
     k1: float = 1.2,
     b: float = 0.75,
-    tokenize=subject_tokens,
+    tokenize=partial(subject_tokens, stopwords=STOPWORDS),
     text=lambda card: card.text,
 ) -> list[tuple[Card, float]]:
     """Rank ``cards`` by Okapi BM25 over their text, with document frequencies from ``cards``.
@@ -198,12 +198,15 @@ def bm25_search(
 
 rule_search = partial(
     bm25_search,
-    tokenize=partial(subject_tokens, stopwords=RULE_STOPWORDS),
+    tokenize=subject_tokens,
     text=lambda card: card.description,
 )
 """BM25 over a rule card's own text, not its owner's name or headings, which every rule of a
 skill shares (a ``search_backend`` for :func:`toolery.harvest.rules` cards). The word "rule"
 in a query is no subject here."""
+
+
+_NAME_WEIGHT = 3  # how many mentions in the text the name of a card is worth
 
 
 def keyword_search(
@@ -212,9 +215,9 @@ def keyword_search(
     """Rank ``cards`` by the subject words they share with ``query`` (the default backend).
 
     :func:`bm25_search`, so common words count for nothing and "parses pdfs" finds
-    "parse a pdf". When no card shares a word, the cards that contain the query as it is
-    written: part of a word, or a script that has no spaces between words. A query with
-    no subject word, or about nothing in the catalog, returns nothing.
+    "parse a pdf"; the name of a card weighs as much as three mentions. When no card shares a word, the cards
+    that contain the query as it is written: part of a word, or a script that has no
+    spaces between words. A query of common words only finds a card of that very name.
 
     >>> cards = [
     ...     Card('a', 'tool', 'pdfread', 'parse a pdf'),
@@ -228,12 +231,17 @@ def keyword_search(
     []
     """
     cards = list(cards)
-    found = bm25_search(query, cards, limit=limit)
+    found = bm25_search(
+        query,
+        cards,
+        limit=limit,
+        text=lambda card: f"{card.name}\n" * (_NAME_WEIGHT - 1) + card.text,
+    )
     if found:
         return found
     written = " ".join(_fold(query).split())
-    if not set(re.findall(r"\w+", written)) - STOPWORDS:
-        return []
-    return [(c, 0.5) for c in cards if written in " ".join(_fold(c.text).split())][
-        :limit
-    ]
+    if set(re.findall(r"\w+", written)) - STOPWORDS:
+        hits = [c for c in cards if written in " ".join(_fold(c.text).split())]
+    else:
+        hits = [c for c in cards if written and written == _fold(c.name).strip()]
+    return [(card, 0.5) for card in sorted(hits, key=lambda card: card.id)][:limit]

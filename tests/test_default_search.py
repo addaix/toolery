@@ -1,11 +1,8 @@
-"""The default search ranks by subject, and MCP cards say what a server is, not how it is called."""
-
-import json
+"""The default search ranks by the words that carry a subject."""
 
 import pytest
 
 from toolery import Card, Catalog, rule_search, search_tool
-from toolery.harvest import _server_blurb, mcp
 
 CARDS = [
     Card("pdf", "tool", "pdfread", "parse a pdf into text"),
@@ -36,10 +33,47 @@ def test_the_word_rule_is_a_subject_except_among_rules():
 
 
 @pytest.mark.parametrize(
-    "query, expected", [("dfrea", ["pdf"]), ("ταξιδ", ["greek"]), ("旅行", ["cn"])]
+    "query, expected", [("dfrea", ["pdf"]), ("ταξιδ", ["greek"]), ("αθηνα", ["greek"]), ("旅行", ["cn"])]
 )
 def test_part_of_a_word_is_found_as_it_is_written(query, expected):
     assert _ids(query) == expected
+
+
+def test_subject_tokens_leaves_out_the_word_rule_unless_told():
+    from toolery.search import STOPWORDS, subject_tokens
+
+    assert subject_tokens("a rule about rules and penguins") == ["penguin"]
+    assert subject_tokens("a rule", stopwords=STOPWORDS) == ["rul"]
+
+
+def test_a_card_named_by_a_common_word_is_found_by_its_name():
+    cards = [Card("b", "tool", "do"), Card("a", "tool", "other", "what to do")]
+    assert [c.id for c, _ in Catalog(cards).search("Do")] == ["b"]
+
+
+def test_the_name_of_a_card_counts_more_than_its_text():
+    cards = [
+        Card("a", "tool", "tables", "csv csv files"),
+        Card("b", "tool", "csv", "reads and writes tables of every kind, with headers or not"),
+    ]
+    assert [c.id for c, _ in Catalog(cards).search("csv")] == ["b", "a"]
+
+
+def test_cards_found_as_written_come_in_the_order_of_their_ids():
+    cards = [Card(i, "tool", "filesystem") for i in "cab"]
+    assert [c.id for c, _ in Catalog(cards).search("filesys")] == ["a", "b", "c"]
+
+
+def test_catalog_and_the_command_line_use_the_same_search(tmp_path, capsys):
+    from toolery import catalog
+    from toolery.cli import search
+
+    assert [c.id for c, _ in catalog(CARDS).search("which of my tools parses pdfs?")] == ["pdf"]
+    (tmp_path / "pdf.md").write_text("# pdfread\n\nparse a pdf into text\n")
+    (tmp_path / "notes.md").write_text("# notes\n\nwhich of my notes are done\n")
+    search("which of my tools parses pdfs?", str(tmp_path))
+    shown = capsys.readouterr().out
+    assert "pdfread" in shown and "notes.md" not in shown
 
 
 def test_the_limit_holds():
@@ -51,43 +85,3 @@ def test_the_limit_holds():
 def test_the_mcp_tool_uses_the_default_search():
     search = search_tool(Catalog(CARDS))
     assert [r["id"] for r in search("which of my tools parses pdfs?")] == ["pdf"]
-
-
-@pytest.mark.parametrize(
-    "spec, blurb",
-    [
-        ({"command": "npx", "args": ["-y", "@acme/files@1.2", "/data"]}, "npx @acme/files@1.2"),
-        ({"command": "npx", "args": ["--registry", "VALUE", "files"]}, "npx"),
-        ({"command": "npx", "args": ["-p", "files", "run-it", "VALUE"]}, "npx files"),
-        ({"command": "npx -y files --key VALUE"}, "npx files"),
-        ({"command": "KEY=VALUE npx files"}, "npx files"),
-        ({"command": r"C:\node\npx.cmd", "args": ["files"]}, "npx.cmd files"),
-        ({"command": "uvx", "args": ["--from", "git+https://VALUE@example.com/x", "x"]}, "uvx"),
-        ({"command": "uvx", "args": ["--from", "files==1.0", "x"]}, "uvx files==1.0"),
-        ({"command": "python", "args": ["-m", "files.server", "VALUE"]}, "python files.server"),
-        ({"command": "python", "args": ["VALUE.py"]}, "python"),
-        ({"command": "docker", "args": ["run", "-i", "--rm", "acme/files:2"]}, "docker acme/files:2"),
-        ({"command": "docker", "args": ["run", "-e", "KEY=VALUE", "acme/files"]}, "docker"),
-        ({"command": "/opt/x/notes-server", "args": ["VALUE"]}, "notes-server"),
-        ({"command": "notes", "args": "VALUE"}, "notes"),
-        ({"command": "notes", "args": [8080, None]}, "notes"),
-        ({"command": "notes", "args": 8080}, "notes"),
-        ({"command": ["npx", "-y", "files", "VALUE"]}, "npx files"),
-        ({"command": "notes", "env": {"KEY": "VALUE"}}, "notes"),
-        ({"url": "https://user:VALUE@mcp.example.com:8443/VALUE?key=VALUE"}, "mcp.example.com"),
-        ({"url": "https://[VALUE"}, ""),
-        ({"command": "x", "args": ["VALUE"], "description": "Reads files"}, "Reads files"),
-        ("https://mcp.example.com/VALUE", "mcp.example.com"),
-        ("notes-server --key VALUE", "notes-server"),
-        (["VALUE"], ""),
-        ({}, ""),
-        (None, ""),
-    ],
-)
-def test_a_server_is_described_without_its_arguments(tmp_path, spec, blurb):
-    assert _server_blurb(spec) == blurb
-    path = tmp_path / ".mcp.json"
-    path.write_text(json.dumps({"mcpServers": {"it": spec}}))
-    (card,) = mcp(path)
-    assert card.description == blurb
-    assert "VALUE" not in json.dumps(card.to_dict())
