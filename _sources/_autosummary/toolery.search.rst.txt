@@ -9,6 +9,7 @@ toolery.search
    .. autosummary::
    
       STOPWORDS
+      RULE_STOPWORDS
       rule_search
    
    .. rubric:: Functions
@@ -16,6 +17,7 @@ toolery.search
    .. autosummary::
    
       bm25_search
+      keyword_search
       lexical_search
       subject_tokens
    

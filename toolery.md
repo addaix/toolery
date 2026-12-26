@@ -1,4 +1,4 @@
-> built 2026-12-23 17:45 UTC from 830e002 (main) · toolery 0.0.14. Details: build_info.json
+> built 2026-12-26 03:47 UTC from 927bde4 (main) · toolery 0.0.15. Details: build_info.json
 
 # index.html.md
 
@@ -76,14 +76,15 @@ yields `Card`s — nothing else changes.
 
 `catalog(...)` and `Catalog(...)` accept a `search_backend` — any callable
 `(query, cards, *, limit) -> [(card, score), ...]`. The default,
-`toolery.lexical_search`, needs no dependencies. A semantic backend built on the
+`toolery.keyword_search`, needs no dependencies: BM25 over the words that carry a subject,
+so “which of my tools parses pdfs?” finds “parse a pdf”. A semantic backend built on the
 [`ir`](https://github.com/thorwhalen/ir) retrieval substrate drops into the same seam,
 so you can start lexical and upgrade to embeddings without changing your calling code.
 
 ```python
-from toolery import Catalog, lexical_search, IrBackend
+from toolery import Catalog, keyword_search, IrBackend
 
-cat = Catalog(cards, search_backend=lexical_search)  # zero-dependency default
+cat = Catalog(cards, search_backend=keyword_search)  # zero-dependency default
 cat = Catalog(
     cards, search_backend=IrBackend()
 )  # embeddings — pip install 'toolery[ir]'
@@ -209,7 +210,7 @@ specs, MCP tools, docs, or packages — and get one searchable catalog: ask  *�
 I already have for X?”* and get a ranked answer, not fifty schemas.
 
 Everything is projected onto a uniform [`Card`](_autosummary/toolery.html.md#toolery.Card); a pluggable `search_backend`
-answers queries (the default is a zero-dependency lexical scorer, so it works out of
+answers queries (the default is a zero-dependency keyword search, so it works out of
 the box; a semantic backend built on the `ir` retrieval substrate drops into the
 same seam).
 
@@ -233,6 +234,7 @@ same seam).
 | [`agents`](_autosummary/toolery.html.md#toolery.agents)(root, \*[, kind])                           | Harvest Claude Code subagent specs (`.claude/agents/*.md`) under `root`.                      |
 | [`packages`](_autosummary/toolery.html.md#toolery.packages)(root, \*[, kind])                         | Harvest Python packages (dirs with a `pyproject.toml`) under `root`.                          |
 | [`mcp`](_autosummary/toolery.html.md#toolery.mcp)(source, \*[, kind])                            | Harvest configured MCP servers from an MCP config (`.mcp.json` or similar).                   |
+| [`keyword_search`](_autosummary/toolery.html.md#toolery.keyword_search)(query, cards, \*[, limit])          | Rank `cards` by the subject words they share with `query` (the default backend).              |
 | [`lexical_search`](_autosummary/toolery.html.md#toolery.lexical_search)(query, cards, \*[, limit])          | Rank `cards` against `query` by token overlap, with name/phrase boosts.                       |
 | [`bm25_search`](_autosummary/toolery.html.md#toolery.bm25_search)(query, cards, \*[, limit, k1, b, ...]) | Rank `cards` by Okapi BM25 over their text, with document frequencies from `cards`.           |
 | [`rule_search`](_autosummary/toolery.html.md#toolery.rule_search)(query, cards, \*[, limit, k1, b, ...]) | Rank `cards` by Okapi BM25 over their text, with document frequencies from `cards`.           |
@@ -278,7 +280,7 @@ A plain-dict view of the card (JSON-friendly, `extra` flattened out).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### *class* toolery.Catalog(cards=(), \*, search_backend=<function lexical_search>)
+### *class* toolery.Catalog(cards=(), \*, search_backend=<function keyword_search>)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -384,14 +386,14 @@ Agent specs declare a YAML-frontmatter `name`; `.md` files without one are
 skipped, and so are the folders in `SKIP_DIRS`. Pass a project root (finds
 `**/agents/*.md`) or an `agents` dir directly.
 
-### toolery.bm25_search(query, cards, \*, limit=10, k1=1.2, b=0.75, tokenize=<function subject_tokens>, text=<function <lambda>>)
+### toolery.bm25_search(query, cards, \*, limit=10, k1=1.2, b=0.75, tokenize=functools.partial(<function subject_tokens>, stopwords=frozenset({'their', 'as', 'they', 'if', 'into', 'to', 'has', 'by', 'there', 'it', 'any', 'so', 'we', 'when', 'which', 'can', 'the', 'its', 'me', 'who', 'where', 'on', 'does', 'then', 'you', 'about', 'how', 'was', 'in', 'or', 'them', 'but', 'my', 'these', "there's", 'and', 'not', 'will', 'an', 'is', 'for', 'no', 'that', 'this', 'do', 'than', 'were', 'our', 'why', 'i', 'with', 'are', 'from', 'your', 'what', 'at', 'a', 'have', 'be', 'of'})), text=<function <lambda>>)
 
 Rank `cards` by Okapi BM25 over their text, with document frequencies from `cards`.
 
 Use it over many short, similar cards (the rules of [`toolery.harvest.rules()`](_autosummary/toolery.harvest.html.md#toolery.harvest.rules),
 chunks, lines), where [`lexical_search()`](_autosummary/toolery.html.md#toolery.lexical_search)’s plain overlap ranks a long card that
-repeats common words above the one short line that is about the query. Stopwords,
-including “rule”, are dropped and tokens lightly stemmed (`tokenize` is the seam);
+repeats common words above the one short line that is about the query. Stopwords
+are dropped and tokens lightly stemmed (`tokenize` is the seam);
 `text` picks what of a card is read ([`rule_search`](_autosummary/toolery.html.md#toolery.rule_search) reads only the rule).
 Only cards that share a query token are returned. Document frequencies are computed
 from `cards` on each call (tokens are cached): about 0.1 s for 3,000 cards.
@@ -409,7 +411,7 @@ from `cards` on each call (tokens are cached): about 0.1 s for 3,000 cards.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Card`](_autosummary/toolery.base.html.md#toolery.base.Card), [`float`](https://docs.python.org/3/builtins/functions.html#float)]]
 
-### toolery.catalog(\*sources, search_backend=<function lexical_search>)
+### toolery.catalog(\*sources, search_backend=<function keyword_search>)
 
 Build a [`Catalog`](_autosummary/toolery.html.md#toolery.Catalog) from one or more sources.
 
@@ -437,6 +439,31 @@ worktree copies…) are left out, unless `pattern` names one.
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Card`](_autosummary/toolery.base.html.md#toolery.base.Card)]
+
+### toolery.keyword_search(query, cards, `*`, limit=10)
+
+Rank `cards` by the subject words they share with `query` (the default backend).
+
+[`bm25_search()`](_autosummary/toolery.html.md#toolery.bm25_search), so common words count for nothing and “parses pdfs” finds
+“parse a pdf”; the name of a card weighs as much as three mentions. When no card shares a word, the cards
+that contain the query as it is written: part of a word, or a script that has no
+spaces between words. A query of common words only finds a card of that very name.
+
+```pycon
+>>> cards = [
+...     Card('a', 'tool', 'pdfread', 'parse a pdf'),
+...     Card('b', 'tool', 'notes', 'which of my notes are out of date'),
+... ]
+>>> [c.id for c, _ in keyword_search('which of my tools parses pdfs?', cards)]
+['a']
+>>> [c.id for c, _ in keyword_search('pdfr', cards)]
+['a']
+>>> keyword_search('which of my', cards)
+[]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Card`](_autosummary/toolery.base.html.md#toolery.base.Card), [`float`](https://docs.python.org/3/builtins/functions.html#float)]]
 
 ### toolery.lexical_search(query, cards, `*`, limit=10)
 
@@ -467,6 +494,9 @@ Build (but don’t run) an MCP server exposing `catalog`’s search as one tool.
 Harvest configured MCP servers from an MCP config (`.mcp.json` or similar).
 
 `source` may be the config file itself or a directory containing a `.mcp.json`.
+A server without a `description` is described by its command and package, or by
+its host; its arguments, address and environment are left out. When neither can be
+told with certainty, the description is empty.
 
 ### toolery.packages(root, `*`, kind='package')
 
@@ -481,8 +511,8 @@ Rank `cards` by Okapi BM25 over their text, with document frequencies from `card
 
 Use it over many short, similar cards (the rules of [`toolery.harvest.rules()`](_autosummary/toolery.harvest.html.md#toolery.harvest.rules),
 chunks, lines), where [`lexical_search()`](_autosummary/toolery.html.md#toolery.lexical_search)’s plain overlap ranks a long card that
-repeats common words above the one short line that is about the query. Stopwords,
-including “rule”, are dropped and tokens lightly stemmed (`tokenize` is the seam);
+repeats common words above the one short line that is about the query. Stopwords
+are dropped and tokens lightly stemmed (`tokenize` is the seam);
 `text` picks what of a card is read ([`rule_search`](_autosummary/toolery.html.md#toolery.rule_search) reads only the rule).
 Only cards that share a query token are returned. Document frequencies are computed
 from `cards` on each call (tokens are cached): about 0.1 s for 3,000 cards.
@@ -853,6 +883,9 @@ worktree copies…) are left out, unless `pattern` names one.
 Harvest configured MCP servers from an MCP config (`.mcp.json` or similar).
 
 `source` may be the config file itself or a directory containing a `.mcp.json`.
+A server without a `description` is described by its command and package, or by
+its host; its arguments, address and environment are left out. When neither can be
+told with certainty, the description is empty.
 
 ### toolery.harvest.packages(root, `*`, kind='package')
 
@@ -1028,21 +1061,23 @@ Serve `catalog`’s search as an MCP server (blocks until the host disconnects).
 Search backends for toolery.
 
 A *search backend* is any callable `(query, cards, *, limit) -> [(card, score), ...]`.
-The default, [`lexical_search()`](_autosummary/toolery.search.html.md#toolery.search.lexical_search), is a zero-dependency token-overlap scorer so
-that `toolery` works out of the box with no models, services, or API keys. A
-semantic backend built on the `ir` retrieval substrate plugs into the same seam
+The default, [`keyword_search()`](_autosummary/toolery.search.html.md#toolery.search.keyword_search), ranks by the words that carry a subject and has
+no dependencies, so `toolery` works out of the box with no models, services, or API
+keys. A semantic backend built on the `ir` retrieval substrate plugs into the same seam
 (see the `search_backend` argument of [`toolery.catalog.Catalog`](_autosummary/toolery.html.md#toolery.Catalog)).
 
 ### Module Attributes
 
-| [`STOPWORDS`](_autosummary/toolery.search.html.md#toolery.search.STOPWORDS)                                          | in "do we have a rule about X?" only X matters.                                     |
+| [`STOPWORDS`](_autosummary/toolery.search.html.md#toolery.search.STOPWORDS)                                          | Words that carry no subject.                                                        |
 |-----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| [`RULE_STOPWORDS`](_autosummary/toolery.search.html.md#toolery.search.RULE_STOPWORDS)                                     | in "do we have a rule about X?" only X matters.                                     |
 | [`rule_search`](_autosummary/toolery.search.html.md#toolery.search.rule_search)(query, cards, \*[, limit, k1, b, ...]) | Rank `cards` by Okapi BM25 over their text, with document frequencies from `cards`. |
 
 ### Functions
 
 | [`bm25_search`](_autosummary/toolery.search.html.md#toolery.search.bm25_search)(query, cards, \*[, limit, k1, b, ...])   | Rank `cards` by Okapi BM25 over their text, with document frequencies from `cards`.   |
 |-------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`keyword_search`](_autosummary/toolery.search.html.md#toolery.search.keyword_search)(query, cards, \*[, limit])            | Rank `cards` by the subject words they share with `query` (the default backend).      |
 | [`lexical_search`](_autosummary/toolery.search.html.md#toolery.search.lexical_search)(query, cards, \*[, limit])            | Rank `cards` against `query` by token overlap, with name/phrase boosts.               |
 | [`subject_tokens`](_autosummary/toolery.search.html.md#toolery.search.subject_tokens)(text, \*[, stopwords])                | The stemmed tokens of `text` that carry a subject (cached per text).                  |
 
@@ -1051,12 +1086,16 @@ semantic backend built on the `ir` retrieval substrate plugs into the same seam
 | [`SearchBackend`](_autosummary/toolery.search.html.md#toolery.search.SearchBackend)(\*args, \*\*kwargs)   | Callable protocol every search backend satisfies.   |
 |--------------------------------------------------------------------------------------|-----------------------------------------------------|
 
-### toolery.search.STOPWORDS *= frozenset({'a', 'about', 'an', 'and', 'any', 'are', 'as', 'at', 'be', 'but', 'by', 'can', 'do', 'does', 'for', 'from', 'has', 'have', 'how', 'i', 'if', 'in', 'into', 'is', 'it', 'its', 'me', 'my', 'no', 'not', 'of', 'on', 'or', 'our', 'rule', 'rules', 'so', 'than', 'that', 'the', 'their', 'them', 'then', 'there', "there's", 'these', 'they', 'this', 'to', 'was', 'we', 'were', 'what', 'when', 'where', 'which', 'who', 'why', 'will', 'with', 'you', 'your'})*
+### toolery.search.RULE_STOPWORDS *= frozenset({'a', 'about', 'an', 'and', 'any', 'are', 'as', 'at', 'be', 'but', 'by', 'can', 'do', 'does', 'for', 'from', 'has', 'have', 'how', 'i', 'if', 'in', 'into', 'is', 'it', 'its', 'me', 'my', 'no', 'not', 'of', 'on', 'or', 'our', 'rule', 'rules', 'so', 'than', 'that', 'the', 'their', 'them', 'then', 'there', "there's", 'these', 'they', 'this', 'to', 'was', 'we', 'were', 'what', 'when', 'where', 'which', 'who', 'why', 'will', 'with', 'you', 'your'})*
 
 in “do we have a rule about X?” only X matters.
 
 * **Type:**
-  Words that carry no subject. “rule” is one of them
+  The same among rules
+
+### toolery.search.STOPWORDS *= frozenset({'a', 'about', 'an', 'and', 'any', 'are', 'as', 'at', 'be', 'but', 'by', 'can', 'do', 'does', 'for', 'from', 'has', 'have', 'how', 'i', 'if', 'in', 'into', 'is', 'it', 'its', 'me', 'my', 'no', 'not', 'of', 'on', 'or', 'our', 'so', 'than', 'that', 'the', 'their', 'them', 'then', 'there', "there's", 'these', 'they', 'this', 'to', 'was', 'we', 'were', 'what', 'when', 'where', 'which', 'who', 'why', 'will', 'with', 'you', 'your'})*
+
+Words that carry no subject.
 
 ### *class* toolery.search.SearchBackend(\*args, \*\*kwargs)
 
@@ -1064,14 +1103,14 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 
 Callable protocol every search backend satisfies.
 
-### toolery.search.bm25_search(query, cards, \*, limit=10, k1=1.2, b=0.75, tokenize=<function subject_tokens>, text=<function <lambda>>)
+### toolery.search.bm25_search(query, cards, \*, limit=10, k1=1.2, b=0.75, tokenize=functools.partial(<function subject_tokens>, stopwords=frozenset({'their', 'as', 'they', 'if', 'into', 'to', 'has', 'by', 'there', 'it', 'any', 'so', 'we', 'when', 'which', 'can', 'the', 'its', 'me', 'who', 'where', 'on', 'does', 'then', 'you', 'about', 'how', 'was', 'in', 'or', 'them', 'but', 'my', 'these', "there's", 'and', 'not', 'will', 'an', 'is', 'for', 'no', 'that', 'this', 'do', 'than', 'were', 'our', 'why', 'i', 'with', 'are', 'from', 'your', 'what', 'at', 'a', 'have', 'be', 'of'})), text=<function <lambda>>)
 
 Rank `cards` by Okapi BM25 over their text, with document frequencies from `cards`.
 
 Use it over many short, similar cards (the rules of [`toolery.harvest.rules()`](_autosummary/toolery.harvest.html.md#toolery.harvest.rules),
 chunks, lines), where [`lexical_search()`](_autosummary/toolery.search.html.md#toolery.search.lexical_search)’s plain overlap ranks a long card that
-repeats common words above the one short line that is about the query. Stopwords,
-including “rule”, are dropped and tokens lightly stemmed (`tokenize` is the seam);
+repeats common words above the one short line that is about the query. Stopwords
+are dropped and tokens lightly stemmed (`tokenize` is the seam);
 `text` picks what of a card is read ([`rule_search`](_autosummary/toolery.search.html.md#toolery.search.rule_search) reads only the rule).
 Only cards that share a query token are returned. Document frequencies are computed
 from `cards` on each call (tokens are cached): about 0.1 s for 3,000 cards.
@@ -1084,6 +1123,31 @@ from `cards` on each call (tokens are cached): about 0.1 s for 3,000 cards.
 ... ]
 >>> [c.id for c, _ in bm25_search('do we have a rule about wrapping markdown?', cards)]
 ['a', 'b']
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Card`](_autosummary/toolery.base.html.md#toolery.base.Card), [`float`](https://docs.python.org/3/builtins/functions.html#float)]]
+
+### toolery.search.keyword_search(query, cards, `*`, limit=10)
+
+Rank `cards` by the subject words they share with `query` (the default backend).
+
+[`bm25_search()`](_autosummary/toolery.search.html.md#toolery.search.bm25_search), so common words count for nothing and “parses pdfs” finds
+“parse a pdf”; the name of a card weighs as much as three mentions. When no card shares a word, the cards
+that contain the query as it is written: part of a word, or a script that has no
+spaces between words. A query of common words only finds a card of that very name.
+
+```pycon
+>>> cards = [
+...     Card('a', 'tool', 'pdfread', 'parse a pdf'),
+...     Card('b', 'tool', 'notes', 'which of my notes are out of date'),
+... ]
+>>> [c.id for c, _ in keyword_search('which of my tools parses pdfs?', cards)]
+['a']
+>>> [c.id for c, _ in keyword_search('pdfr', cards)]
+['a']
+>>> keyword_search('which of my', cards)
+[]
 ```
 
 * **Return type:**
@@ -1112,7 +1176,8 @@ yields nothing rather than noise.
 ### toolery.search.rule_search(query, cards, \*, limit=10, k1=1.2, b=0.75, tokenize=<function subject_tokens>, text=<function <lambda>>)
 
 BM25 over a rule card’s own text, not its owner’s name or headings, which every rule of a
-skill shares (a `search_backend` for [`toolery.harvest.rules()`](_autosummary/toolery.harvest.html.md#toolery.harvest.rules) cards).
+skill shares (a `search_backend` for [`toolery.harvest.rules()`](_autosummary/toolery.harvest.html.md#toolery.harvest.rules) cards). The word “rule”
+in a query is no subject here.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Card`](_autosummary/toolery.base.html.md#toolery.base.Card), [`float`](https://docs.python.org/3/builtins/functions.html#float)]]
@@ -1187,7 +1252,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 17:45 UTC** from commit 830e002 on branch main, for **toolery 0.0.14** (from pyproject.toml).
+This documentation was built on **2026-12-26 03:47 UTC** from commit 927bde4 on branch main, for **toolery 0.0.15** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -1196,7 +1261,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 830e0023b296a59172d174e91c92cadfde958c08 |
+| Commit              | 927bde4816b3d9415317d33849e7954abcb4fd43 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -1207,9 +1272,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/toolery                                                                |
-| Run          | 51397407142                                                                   |
+| Run          | 51892279108                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 830e0023b296a59172d174e91c92cadfde958c08 (in the history of the built commit) |
+| Event commit | 927bde4816b3d9415317d33849e7954abcb4fd43 (in the history of the built commit) |
 
 ## Tools
 
@@ -1234,13 +1299,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.14, the same as the documented version.
+Latest release: 0.0.15, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/toolery && cd toolery
-git checkout 830e0023b296a59172d174e91c92cadfde958c08
+git checkout 927bde4816b3d9415317d33849e7954abcb4fd43
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

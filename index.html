@@ -320,12 +320,13 @@ yields <code class="docutils literal notranslate"><span class="pre">Card</span><
 <h2>Bring your own search<a class="headerlink" href="#bring-your-own-search" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">catalog(...)</span></code> and <code class="docutils literal notranslate"><span class="pre">Catalog(...)</span></code> accept a <code class="docutils literal notranslate"><span class="pre">search_backend</span></code> — any callable
 <code class="docutils literal notranslate"><span class="pre">(query,</span> <span class="pre">cards,</span> <span class="pre">*,</span> <span class="pre">limit)</span> <span class="pre">-&gt;</span> <span class="pre">[(card,</span> <span class="pre">score),</span> <span class="pre">...]</span></code>. The default,
-<code class="docutils literal notranslate"><span class="pre">toolery.lexical_search</span></code>, needs no dependencies. A semantic backend built on the
+<code class="docutils literal notranslate"><span class="pre">toolery.keyword_search</span></code>, needs no dependencies: BM25 over the words that carry a subject,
+so “which of my tools parses pdfs?” finds “parse a pdf”. A semantic backend built on the
 <a class="reference external" href="https://github.com/thorwhalen/ir"><code class="docutils literal notranslate"><span class="pre">ir</span></code></a> retrieval substrate drops into the same seam,
 so you can start lexical and upgrade to embeddings without changing your calling code.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">toolery</span><span class="w"> </span><span class="kn">import</span> <span class="n">Catalog</span><span class="p">,</span> <span class="n">lexical_search</span><span class="p">,</span> <span class="n">IrBackend</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">toolery</span><span class="w"> </span><span class="kn">import</span> <span class="n">Catalog</span><span class="p">,</span> <span class="n">keyword_search</span><span class="p">,</span> <span class="n">IrBackend</span>
 
-<span class="n">cat</span> <span class="o">=</span> <span class="n">Catalog</span><span class="p">(</span><span class="n">cards</span><span class="p">,</span> <span class="n">search_backend</span><span class="o">=</span><span class="n">lexical_search</span><span class="p">)</span>  <span class="c1"># zero-dependency default</span>
+<span class="n">cat</span> <span class="o">=</span> <span class="n">Catalog</span><span class="p">(</span><span class="n">cards</span><span class="p">,</span> <span class="n">search_backend</span><span class="o">=</span><span class="n">keyword_search</span><span class="p">)</span>  <span class="c1"># zero-dependency default</span>
 <span class="n">cat</span> <span class="o">=</span> <span class="n">Catalog</span><span class="p">(</span>
     <span class="n">cards</span><span class="p">,</span> <span class="n">search_backend</span><span class="o">=</span><span class="n">IrBackend</span><span class="p">()</span>
 <span class="p">)</span>  <span class="c1"># embeddings — pip install 'toolery[ir]'</span>
@@ -421,7 +422,7 @@ Next: progressive-disclosure loading.</p>
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-23 17:45 UTC from <a href="https://github.com/addaix/toolery/commit/830e0023b296a59172d174e91c92cadfde958c08">830e002</a> (main) · toolery 0.0.14 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-26 03:47 UTC from <a href="https://github.com/addaix/toolery/commit/927bde4816b3d9415317d33849e7954abcb4fd43">927bde4</a> (main) · toolery 0.0.15 · <a href="about-this-build.html">about this build</a></p>
         </article>
       </div>
       <footer>
@@ -482,7 +483,7 @@ Next: progressive-disclosure loading.</p>
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=832ae8cf"></script>
+</div><script src="_static/documentation_options.js?v=2a6a9ca9"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

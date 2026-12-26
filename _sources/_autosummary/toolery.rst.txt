@@ -15,6 +15,7 @@
       agents
       packages
       mcp
+      keyword_search
       lexical_search
       bm25_search
       rule_search

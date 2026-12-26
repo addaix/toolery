@@ -7,7 +7,7 @@ specs, MCP tools, docs, or packages — and get one searchable catalog: ask  *�
 I already have for X?”* and get a ranked answer, not fifty schemas.
 
 Everything is projected onto a uniform [`Card`](#toolery.Card); a pluggable `search_backend`
-answers queries (the default is a zero-dependency lexical scorer, so it works out of
+answers queries (the default is a zero-dependency keyword search, so it works out of
 the box; a semantic backend built on the `ir` retrieval substrate drops into the
 same seam).
 
@@ -31,6 +31,7 @@ same seam).
 | [`agents`](#toolery.agents)(root, \*[, kind])                           | Harvest Claude Code subagent specs (`.claude/agents/*.md`) under `root`.                      |
 | [`packages`](#toolery.packages)(root, \*[, kind])                         | Harvest Python packages (dirs with a `pyproject.toml`) under `root`.                          |
 | [`mcp`](#toolery.mcp)(source, \*[, kind])                            | Harvest configured MCP servers from an MCP config (`.mcp.json` or similar).                   |
+| [`keyword_search`](#toolery.keyword_search)(query, cards, \*[, limit])          | Rank `cards` by the subject words they share with `query` (the default backend).              |
 | [`lexical_search`](#toolery.lexical_search)(query, cards, \*[, limit])          | Rank `cards` against `query` by token overlap, with name/phrase boosts.                       |
 | [`bm25_search`](#toolery.bm25_search)(query, cards, \*[, limit, k1, b, ...]) | Rank `cards` by Okapi BM25 over their text, with document frequencies from `cards`.           |
 | [`rule_search`](#toolery.rule_search)(query, cards, \*[, limit, k1, b, ...]) | Rank `cards` by Okapi BM25 over their text, with document frequencies from `cards`.           |
@@ -76,7 +77,7 @@ A plain-dict view of the card (JSON-friendly, `extra` flattened out).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### *class* toolery.Catalog(cards=(), \*, search_backend=<function lexical_search>)
+### *class* toolery.Catalog(cards=(), \*, search_backend=<function keyword_search>)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -182,14 +183,14 @@ Agent specs declare a YAML-frontmatter `name`; `.md` files without one are
 skipped, and so are the folders in `SKIP_DIRS`. Pass a project root (finds
 `**/agents/*.md`) or an `agents` dir directly.
 
-### toolery.bm25_search(query, cards, \*, limit=10, k1=1.2, b=0.75, tokenize=<function subject_tokens>, text=<function <lambda>>)
+### toolery.bm25_search(query, cards, \*, limit=10, k1=1.2, b=0.75, tokenize=functools.partial(<function subject_tokens>, stopwords=frozenset({'their', 'as', 'they', 'if', 'into', 'to', 'has', 'by', 'there', 'it', 'any', 'so', 'we', 'when', 'which', 'can', 'the', 'its', 'me', 'who', 'where', 'on', 'does', 'then', 'you', 'about', 'how', 'was', 'in', 'or', 'them', 'but', 'my', 'these', "there's", 'and', 'not', 'will', 'an', 'is', 'for', 'no', 'that', 'this', 'do', 'than', 'were', 'our', 'why', 'i', 'with', 'are', 'from', 'your', 'what', 'at', 'a', 'have', 'be', 'of'})), text=<function <lambda>>)
 
 Rank `cards` by Okapi BM25 over their text, with document frequencies from `cards`.
 
 Use it over many short, similar cards (the rules of [`toolery.harvest.rules()`](toolery.harvest.html.md#toolery.harvest.rules),
 chunks, lines), where [`lexical_search()`](#toolery.lexical_search)’s plain overlap ranks a long card that
-repeats common words above the one short line that is about the query. Stopwords,
-including “rule”, are dropped and tokens lightly stemmed (`tokenize` is the seam);
+repeats common words above the one short line that is about the query. Stopwords
+are dropped and tokens lightly stemmed (`tokenize` is the seam);
 `text` picks what of a card is read ([`rule_search`](#toolery.rule_search) reads only the rule).
 Only cards that share a query token are returned. Document frequencies are computed
 from `cards` on each call (tokens are cached): about 0.1 s for 3,000 cards.
@@ -207,7 +208,7 @@ from `cards` on each call (tokens are cached): about 0.1 s for 3,000 cards.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Card`](toolery.base.html.md#toolery.base.Card), [`float`](https://docs.python.org/3/builtins/functions.html#float)]]
 
-### toolery.catalog(\*sources, search_backend=<function lexical_search>)
+### toolery.catalog(\*sources, search_backend=<function keyword_search>)
 
 Build a [`Catalog`](#toolery.Catalog) from one or more sources.
 
@@ -235,6 +236,31 @@ worktree copies…) are left out, unless `pattern` names one.
 
 * **Return type:**
   [`Iterator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[`Card`](toolery.base.html.md#toolery.base.Card)]
+
+### toolery.keyword_search(query, cards, `*`, limit=10)
+
+Rank `cards` by the subject words they share with `query` (the default backend).
+
+[`bm25_search()`](#toolery.bm25_search), so common words count for nothing and “parses pdfs” finds
+“parse a pdf”; the name of a card weighs as much as three mentions. When no card shares a word, the cards
+that contain the query as it is written: part of a word, or a script that has no
+spaces between words. A query of common words only finds a card of that very name.
+
+```pycon
+>>> cards = [
+...     Card('a', 'tool', 'pdfread', 'parse a pdf'),
+...     Card('b', 'tool', 'notes', 'which of my notes are out of date'),
+... ]
+>>> [c.id for c, _ in keyword_search('which of my tools parses pdfs?', cards)]
+['a']
+>>> [c.id for c, _ in keyword_search('pdfr', cards)]
+['a']
+>>> keyword_search('which of my', cards)
+[]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Card`](toolery.base.html.md#toolery.base.Card), [`float`](https://docs.python.org/3/builtins/functions.html#float)]]
 
 ### toolery.lexical_search(query, cards, `*`, limit=10)
 
@@ -265,6 +291,9 @@ Build (but don’t run) an MCP server exposing `catalog`’s search as one tool.
 Harvest configured MCP servers from an MCP config (`.mcp.json` or similar).
 
 `source` may be the config file itself or a directory containing a `.mcp.json`.
+A server without a `description` is described by its command and package, or by
+its host; its arguments, address and environment are left out. When neither can be
+told with certainty, the description is empty.
 
 ### toolery.packages(root, `*`, kind='package')
 
@@ -279,8 +308,8 @@ Rank `cards` by Okapi BM25 over their text, with document frequencies from `card
 
 Use it over many short, similar cards (the rules of [`toolery.harvest.rules()`](toolery.harvest.html.md#toolery.harvest.rules),
 chunks, lines), where [`lexical_search()`](#toolery.lexical_search)’s plain overlap ranks a long card that
-repeats common words above the one short line that is about the query. Stopwords,
-including “rule”, are dropped and tokens lightly stemmed (`tokenize` is the seam);
+repeats common words above the one short line that is about the query. Stopwords
+are dropped and tokens lightly stemmed (`tokenize` is the seam);
 `text` picks what of a card is read ([`rule_search`](#toolery.rule_search) reads only the rule).
 Only cards that share a query token are returned. Document frequencies are computed
 from `cards` on each call (tokens are cached): about 0.1 s for 3,000 cards.

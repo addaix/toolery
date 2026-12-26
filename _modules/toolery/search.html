@@ -250,9 +250,9 @@
 <span></span><span class="sd">"""Search backends for toolery.</span>
 
 <span class="sd">A *search backend* is any callable ``(query, cards, *, limit) -&gt; [(card, score), ...]``.</span>
-<span class="sd">The default, :func:`lexical_search`, is a zero-dependency token-overlap scorer so</span>
-<span class="sd">that ``toolery`` works out of the box with no models, services, or API keys. A</span>
-<span class="sd">semantic backend built on the ``ir`` retrieval substrate plugs into the same seam</span>
+<span class="sd">The default, :func:`keyword_search`, ranks by the words that carry a subject and has</span>
+<span class="sd">no dependencies, so ``toolery`` works out of the box with no models, services, or API</span>
+<span class="sd">keys. A semantic backend built on the ``ir`` retrieval substrate plugs into the same seam</span>
 <span class="sd">(see the ``search_backend`` argument of :class:`toolery.catalog.Catalog`).</span>
 <span class="sd">"""</span>
 
@@ -334,10 +334,12 @@
 <span class="n">STOPWORDS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
     <span class="s2">"a an and are as at be but by can do does for from has have how i if in into is it its"</span>
     <span class="s2">" me my no not of on or our so than that the their them then there these they this to"</span>
-    <span class="s2">" was we were what when where which who why will with you your about any rule rules"</span>
-    <span class="s2">" there's"</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
+    <span class="s2">" was we were what when where which who why will with you your about any there's"</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
 <span class="p">)</span>
-<span class="sd">"""Words that carry no subject. "rule" is one of them: in "do we have a rule about X?" only X matters."""</span>
+<span class="sd">"""Words that carry no subject."""</span>
+
+<span class="n">RULE_STOPWORDS</span> <span class="o">=</span> <span class="n">STOPWORDS</span> <span class="o">|</span> <span class="p">{</span><span class="s2">"rule"</span><span class="p">,</span> <span class="s2">"rules"</span><span class="p">}</span>
+<span class="sd">"""The same among rules: in "do we have a rule about X?" only X matters."""</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_stem</span><span class="p">(</span><span class="n">token</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -383,7 +385,7 @@
 
 <div class="viewcode-block" id="subject_tokens">
 <a class="viewcode-back" href="../../_autosummary/toolery.search.html#toolery.subject_tokens">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">subject_tokens</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">stopwords</span><span class="p">:</span> <span class="nb">frozenset</span> <span class="o">=</span> <span class="n">STOPWORDS</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">subject_tokens</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">stopwords</span><span class="p">:</span> <span class="nb">frozenset</span> <span class="o">=</span> <span class="n">RULE_STOPWORDS</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""The stemmed tokens of ``text`` that carry a subject (cached per text).</span>
 
 <span class="sd">    &gt;&gt;&gt; subject_tokens('Do we have a rule about hard-wrapping Markdown?')</span>
@@ -404,15 +406,15 @@
     <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span>
     <span class="n">k1</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.2</span><span class="p">,</span>
     <span class="n">b</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.75</span><span class="p">,</span>
-    <span class="n">tokenize</span><span class="o">=</span><span class="n">subject_tokens</span><span class="p">,</span>
+    <span class="n">tokenize</span><span class="o">=</span><span class="n">partial</span><span class="p">(</span><span class="n">subject_tokens</span><span class="p">,</span> <span class="n">stopwords</span><span class="o">=</span><span class="n">STOPWORDS</span><span class="p">),</span>
     <span class="n">text</span><span class="o">=</span><span class="k">lambda</span> <span class="n">card</span><span class="p">:</span> <span class="n">card</span><span class="o">.</span><span class="n">text</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Card</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]:</span>
 <span class="w">    </span><span class="sd">"""Rank ``cards`` by Okapi BM25 over their text, with document frequencies from ``cards``.</span>
 
 <span class="sd">    Use it over many short, similar cards (the rules of :func:`toolery.harvest.rules`,</span>
 <span class="sd">    chunks, lines), where :func:`lexical_search`'s plain overlap ranks a long card that</span>
-<span class="sd">    repeats common words above the one short line that is about the query. Stopwords,</span>
-<span class="sd">    including "rule", are dropped and tokens lightly stemmed (``tokenize`` is the seam);</span>
+<span class="sd">    repeats common words above the one short line that is about the query. Stopwords</span>
+<span class="sd">    are dropped and tokens lightly stemmed (``tokenize`` is the seam);</span>
 <span class="sd">    ``text`` picks what of a card is read (:data:`rule_search` reads only the rule).</span>
 <span class="sd">    Only cards that share a query token are returned. Document frequencies are computed</span>
 <span class="sd">    from ``cards`` on each call (tokens are cached): about 0.1 s for 3,000 cards.</span>
@@ -455,9 +457,58 @@
 
 
 
-<span class="n">rule_search</span> <span class="o">=</span> <span class="n">partial</span><span class="p">(</span><span class="n">bm25_search</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="k">lambda</span> <span class="n">card</span><span class="p">:</span> <span class="n">card</span><span class="o">.</span><span class="n">description</span><span class="p">)</span>
+<span class="n">rule_search</span> <span class="o">=</span> <span class="n">partial</span><span class="p">(</span>
+    <span class="n">bm25_search</span><span class="p">,</span>
+    <span class="n">tokenize</span><span class="o">=</span><span class="n">subject_tokens</span><span class="p">,</span>
+    <span class="n">text</span><span class="o">=</span><span class="k">lambda</span> <span class="n">card</span><span class="p">:</span> <span class="n">card</span><span class="o">.</span><span class="n">description</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="sd">"""BM25 over a rule card's own text, not its owner's name or headings, which every rule of a</span>
-<span class="sd">skill shares (a ``search_backend`` for :func:`toolery.harvest.rules` cards)."""</span>
+<span class="sd">skill shares (a ``search_backend`` for :func:`toolery.harvest.rules` cards). The word "rule"</span>
+<span class="sd">in a query is no subject here."""</span>
+
+
+<span class="n">_NAME_WEIGHT</span> <span class="o">=</span> <span class="mi">3</span>  <span class="c1"># how many mentions in the text the name of a card is worth</span>
+
+
+<div class="viewcode-block" id="keyword_search">
+<a class="viewcode-back" href="../../_autosummary/toolery.search.html#toolery.keyword_search">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">keyword_search</span><span class="p">(</span>
+    <span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">cards</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Card</span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Card</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""Rank ``cards`` by the subject words they share with ``query`` (the default backend).</span>
+
+<span class="sd">    :func:`bm25_search`, so common words count for nothing and "parses pdfs" finds</span>
+<span class="sd">    "parse a pdf"; the name of a card weighs as much as three mentions. When no card shares a word, the cards</span>
+<span class="sd">    that contain the query as it is written: part of a word, or a script that has no</span>
+<span class="sd">    spaces between words. A query of common words only finds a card of that very name.</span>
+
+<span class="sd">    &gt;&gt;&gt; cards = [</span>
+<span class="sd">    ...     Card('a', 'tool', 'pdfread', 'parse a pdf'),</span>
+<span class="sd">    ...     Card('b', 'tool', 'notes', 'which of my notes are out of date'),</span>
+<span class="sd">    ... ]</span>
+<span class="sd">    &gt;&gt;&gt; [c.id for c, _ in keyword_search('which of my tools parses pdfs?', cards)]</span>
+<span class="sd">    ['a']</span>
+<span class="sd">    &gt;&gt;&gt; [c.id for c, _ in keyword_search('pdfr', cards)]</span>
+<span class="sd">    ['a']</span>
+<span class="sd">    &gt;&gt;&gt; keyword_search('which of my', cards)</span>
+<span class="sd">    []</span>
+<span class="sd">    """</span>
+    <span class="n">cards</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">cards</span><span class="p">)</span>
+    <span class="n">found</span> <span class="o">=</span> <span class="n">bm25_search</span><span class="p">(</span>
+        <span class="n">query</span><span class="p">,</span>
+        <span class="n">cards</span><span class="p">,</span>
+        <span class="n">limit</span><span class="o">=</span><span class="n">limit</span><span class="p">,</span>
+        <span class="n">text</span><span class="o">=</span><span class="k">lambda</span> <span class="n">card</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">card</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span> <span class="o">*</span> <span class="p">(</span><span class="n">_NAME_WEIGHT</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="n">card</span><span class="o">.</span><span class="n">text</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">found</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">found</span>
+    <span class="n">written</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_fold</span><span class="p">(</span><span class="n">query</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
+    <span class="k">if</span> <span class="nb">set</span><span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\w+"</span><span class="p">,</span> <span class="n">written</span><span class="p">))</span> <span class="o">-</span> <span class="n">STOPWORDS</span><span class="p">:</span>
+        <span class="n">hits</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cards</span> <span class="k">if</span> <span class="n">written</span> <span class="ow">in</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_fold</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">text</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">())]</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">hits</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cards</span> <span class="k">if</span> <span class="n">written</span> <span class="ow">and</span> <span class="n">written</span> <span class="o">==</span> <span class="n">_fold</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span>
+    <span class="k">return</span> <span class="p">[(</span><span class="n">card</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">)</span> <span class="k">for</span> <span class="n">card</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">hits</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">card</span><span class="p">:</span> <span class="n">card</span><span class="o">.</span><span class="n">id</span><span class="p">)][:</span><span class="n">limit</span><span class="p">]</span></div>
+
 </pre></div>
         </article>
       </div>
@@ -486,7 +537,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=832ae8cf"></script>
+</div><script src="../../_static/documentation_options.js?v=2a6a9ca9"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

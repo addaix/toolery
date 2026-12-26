@@ -350,7 +350,10 @@ worktree copies…) are left out, unless <code class="docutils literal notransla
 <dt class="sig sig-object py" id="toolery.harvest.mcp">
 <span class="sig-prename descclassname"><span class="pre">toolery.harvest.</span></span><span class="sig-name descname"><span class="pre">mcp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'mcp'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/toolery/harvest.html#mcp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#toolery.harvest.mcp" title="Link to this definition">¶</a></dt>
 <dd><p>Harvest configured MCP servers from an MCP config (<code class="docutils literal notranslate"><span class="pre">.mcp.json</span></code> or similar).</p>
-<p><code class="docutils literal notranslate"><span class="pre">source</span></code> may be the config file itself or a directory containing a <code class="docutils literal notranslate"><span class="pre">.mcp.json</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">source</span></code> may be the config file itself or a directory containing a <code class="docutils literal notranslate"><span class="pre">.mcp.json</span></code>.
+A server without a <code class="docutils literal notranslate"><span class="pre">description</span></code> is described by its command and package, or by
+its host; its arguments, address and environment are left out. When neither can be
+told with certainty, the description is empty.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -481,7 +484,7 @@ and bins, version control and environments (<a class="reference internal" href="
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=832ae8cf"></script>
+</div><script src="../_static/documentation_options.js?v=2a6a9ca9"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

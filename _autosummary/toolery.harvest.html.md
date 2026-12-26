@@ -64,6 +64,9 @@ worktree copies…) are left out, unless `pattern` names one.
 Harvest configured MCP servers from an MCP config (`.mcp.json` or similar).
 
 `source` may be the config file itself or a directory containing a `.mcp.json`.
+A server without a `description` is described by its command and package, or by
+its host; its arguments, address and environment are left out. When neither can be
+told with certainty, the description is empty.
 
 ### toolery.harvest.packages(root, `*`, kind='package')
 
