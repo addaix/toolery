@@ -46,7 +46,9 @@ _PYTHON = _Runner(
 _CONTAINER = _Runner(
     _IMAGE_NAME,
     subcommands=frozenset({"run"}),
-    flags=frozenset({"-i", "-t", "-it", "--interactive", "--tty", "--init", "--rm"}),
+    flags=frozenset(
+        {"-i", "-t", "-it", "-ti", "--interactive", "--tty", "--init", "--rm"}
+    ),
     valued=frozenset(
         {"-e", "--env", "--env-file", "-v", "--volume", "--mount", "--name"}
         | {"--network", "-p", "--publish", "-u", "--user", "-w", "--workdir"}
@@ -80,7 +82,7 @@ _PROGRAM = re.compile(r"\w[\w.+-]*")
 _ROOT = re.compile(
     r"(~|\.\.?|[a-z]:|\$\w+|\$\{\w+\}|%\w+%)?[/\\](?![/\\])", re.IGNORECASE
 )
-_HOST = re.compile(r"[a-z0-9]([a-z0-9.-]*[a-z0-9])?")
+_HOST = re.compile(r"[a-z0-9]([a-z0-9._-]*[a-z0-9])?")
 
 
 def server_blurb(spec) -> str:
@@ -98,8 +100,8 @@ def server_blurb(spec) -> str:
     if not isinstance(spec, dict):
         return ""
     description = spec.get("description")
-    if description and isinstance(description, str):
-        return description
+    if isinstance(description, str) and description.strip():
+        return description.strip()
     if spec.get("command"):
         return _command_blurb(spec["command"], spec.get("args"))
     return _host(spec.get("url"))
@@ -107,15 +109,18 @@ def server_blurb(spec) -> str:
 
 def _host(url) -> str:
     """The host of an address, or nothing when it does not read as a plain one."""
-    if not isinstance(url, str):
-        return ""
+    if not isinstance(url, str) or re.search(r"\s", url.strip()):
+        return ""  # urlsplit drops a tab or a line end, and joins what is around it
     try:
-        parts = urlsplit(url)
+        parts = urlsplit(url.strip())
         host = parts.hostname or ""
     except ValueError:
         return ""
     if "@" in parts.path + parts.query + parts.fragment:
-        return ""  # an unescaped "/" in the user part ends the host too early
+        # an unescaped "/" in the user part ends the host too early; "/@scope" is usual
+        rest = parts.path.removeprefix("/@") + parts.query + parts.fragment
+        if "@" in rest or "." not in host:
+            return ""
     if _HOST.fullmatch(host):
         return host
     try:  # without the zone that an IPv6 address may name
@@ -125,37 +130,43 @@ def _host(url) -> str:
 
 
 def _command_blurb(command, args) -> str:
+    was_split = _is_split(args)  # by us, at the spaces
     args = _words(args)
     if isinstance(command, str) and args and _program(command) in _RUNNERS:
         words = [command]  # a path, perhaps with spaces in it
-    elif (
-        isinstance(command, str)
-        and args
-        and re.match(_ROOT, command)
-        and " " in command
-    ):
+    elif isinstance(command, str) and args and _ROOT.match(command) and " " in command:
         return ""  # not certain where the path ends
     else:
+        was_split = was_split or _is_split(command)
         words = _words(command)
     has_variables = bool(words) and "=" in words[0]
     while words and "=" in words[0]:
         del words[0]
     if not words:
         return ""
-    name, args = _program_name(words[0]), words[1:] + args
-    runner = _program(words[0])
-    if (
-        runner == "cmd" and args and args[0].lower() == "/c"
-    ):  # Windows: "cmd /c npx ..."
-        rest = args[1:]
-        inner = _command_blurb(rest[0] if len(rest) == 1 else rest, None)
-        return inner if inner.split(" ")[0].lower().split(".")[0] in _RUNNERS else name
-    if runner in _RUNNERS:
-        package = _package(_RUNNERS[runner], args)
+    program, args = words[0], words[1:] + args
+    if _program(program) == "cmd" and args and args[0].lower() == "/c":
+        inner = args[1:]  # Windows: "cmd /c npx ..."
+        was_split = was_split or _is_split(inner)
+        inner = _words(inner)
+        if inner and _program(inner[0]) in _RUNNERS:
+            program, args = inner[0], inner[1:]
+    name = _program_name(program)
+    if runner := _RUNNERS.get(_program(program)):
+        package = _package(runner, args, values_are_words=not was_split)
         return f"{name} {package}" if package else name
-    if has_variables or not (_ROOT.match(words[0]) or words[0] == name):
+    if has_variables or not (_ROOT.match(program) or program == name):
         return ""  # not certain that this word is the command
+    if _ROOT.match(program) and any(re.search(r".[/\\]", word) for word in words[1:]):
+        return ""  # perhaps the rest of a path with spaces in it
     return name
+
+
+def _is_split(value) -> bool:
+    """Whether :func:`_words` splits ``value`` at its spaces."""
+    if isinstance(value, list) and len(value) == 1:
+        value = value[0]
+    return isinstance(value, str) and bool(re.search(r"\s", value.strip()))
 
 
 def _words(value) -> list[str]:
@@ -185,8 +196,12 @@ def _program(command: str) -> str:
     return re.sub(r"\.(cmd|exe|bat)$", "", _program_name(command).lower())
 
 
-def _package(runner: _Runner, args: list[str]) -> str:
-    """The package among the arguments of a runner, if it is certain which word it is."""
+def _package(runner: _Runner, args: list[str], *, values_are_words: bool) -> str:
+    """The package among the arguments of a runner, if it is certain which word it is.
+
+    It is not after the value of an option, unless ``values_are_words``: a value with a
+    space in it may have been split.
+    """
     if runner.subcommands:
         if not args or args[0] not in runner.subcommands:
             return ""
@@ -197,6 +212,8 @@ def _package(runner: _Runner, args: list[str]) -> str:
         if word in runner.flags:
             continue
         if option in runner.valued:
+            if not values_are_words:
+                return ""
             if not has_value:
                 next(words, None)
             continue

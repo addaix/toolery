@@ -2,7 +2,7 @@
 
 import pytest
 
-from toolery import Card, Catalog, rule_search, search_tool
+from toolery import Card, Catalog, bm25_search, rule_search, search_tool
 
 CARDS = [
     Card("pdf", "tool", "pdfread", "parse a pdf into text"),
@@ -30,6 +30,7 @@ def test_the_word_rule_is_a_subject_except_among_rules():
     assert _ids("rule") == ["lint"]
     rules = [Card("r", "rule", "md", "Every rule has an id.")]
     assert rule_search("rule", rules) == []
+    assert len(bm25_search("rule", rules)) == 1
 
 
 @pytest.mark.parametrize(
