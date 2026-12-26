@@ -118,7 +118,8 @@ def _host(url) -> str:
         return ""
     if "@" in parts.path + parts.query + parts.fragment:
         # an unescaped "/" in the user part ends the host too early; "/@scope" is usual
-        rest = parts.path.removeprefix("/@") + parts.query + parts.fragment
+        path = re.sub(r"^/@(?=[\w-]+(/|$))", "", parts.path)  # a scope has no dot
+        rest = path + parts.query + parts.fragment
         if "@" in rest or "." not in host:
             return ""
     if _HOST.fullmatch(host):
@@ -157,8 +158,9 @@ def _command_blurb(command, args) -> str:
         return f"{name} {package}" if package else name
     if has_variables or not (_ROOT.match(program) or program == name):
         return ""  # not certain that this word is the command
-    if _ROOT.match(program) and any(re.search(r".[/\\]", word) for word in words[1:]):
-        return ""  # perhaps the rest of a path with spaces in it
+    may_be_cut = was_split and _ROOT.match(program)  # in a path with spaces in it
+    if may_be_cut and any(re.search(r".[/\\]", word) for word in words[1:]):
+        return ""
     return name
 
 
