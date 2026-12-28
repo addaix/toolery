@@ -1,4 +1,4 @@
-> built 2026-12-26 03:47 UTC from 927bde4 (main) · toolery 0.0.15. Details: build_info.json
+> built 2026-12-28 16:09 UTC from e07c040 (main) · toolery 0.0.16. Details: build_info.json
 
 # index.html.md
 
@@ -11,7 +11,7 @@ A searchable, self-maintaining catalog over any corpus of tools, skills, agents,
 > and find me X.”* It takes it from there.
 
 > **For agents, engineers, and control freaks:** welcome, the rest of this README is yours —
-> and there’s an [`AGENTS.md`]() with the canonical brief + module map.
+> and there’s an [`AGENTS.md`](AGENTS.md) with the canonical brief + module map.
 
 Point `toolery` at a collection of heterogeneous assets — Claude skills, agent specs,
 MCP tools, docs, or packages — and get **one** searchable catalog: ask  *“what do I
@@ -177,7 +177,7 @@ gh skill install thorwhalen/toolery toolery-dev    # developer: extend & maintai
 ```
 
 They also ride along inside the wheel (`toolery/data/skills/`) and mirror to `.claude/skills/`
-for Claude Code. Canonical agent instructions live in [`AGENTS.md`]() (`CLAUDE.md` is
+for Claude Code. Canonical agent instructions live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` is
 a thin shim over it).
 
 ## Status
@@ -386,7 +386,7 @@ Agent specs declare a YAML-frontmatter `name`; `.md` files without one are
 skipped, and so are the folders in `SKIP_DIRS`. Pass a project root (finds
 `**/agents/*.md`) or an `agents` dir directly.
 
-### toolery.bm25_search(query, cards, \*, limit=10, k1=1.2, b=0.75, tokenize=functools.partial(<function subject_tokens>, stopwords=frozenset({'their', 'as', 'they', 'if', 'into', 'to', 'has', 'by', 'there', 'it', 'any', 'so', 'we', 'when', 'which', 'can', 'the', 'its', 'me', 'who', 'where', 'on', 'does', 'then', 'you', 'about', 'how', 'was', 'in', 'or', 'them', 'but', 'my', 'these', "there's", 'and', 'not', 'will', 'an', 'is', 'for', 'no', 'that', 'this', 'do', 'than', 'were', 'our', 'why', 'i', 'with', 'are', 'from', 'your', 'what', 'at', 'a', 'have', 'be', 'of'})), text=<function <lambda>>)
+### toolery.bm25_search(query, cards, \*, limit=10, k1=1.2, b=0.75, tokenize=functools.partial(<function subject_tokens>, stopwords=frozenset({'my', 'any', 'will', "there's", 'if', 'with', 'and', 'how', 'your', 'do', 'can', 'for', 'from', 'at', 'is', 'where', 'when', 'which', 'who', 'of', 'these', 'to', 'be', 'are', 'we', 'why', 'no', 'you', 'our', 'does', 'in', 'so', 'that', 'were', 'or', 'but', 'they', 'was', 'me', 'as', 'not', 'has', 'its', 'than', 'the', 'their', 'this', 'have', 'a', 'them', 'on', 'then', 'there', 'what', 'into', 'an', 'by', 'i', 'about', 'it'})), text=<function <lambda>>)
 
 Rank `cards` by Okapi BM25 over their text, with document frequencies from `cards`.
 
@@ -1103,7 +1103,7 @@ Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protoco
 
 Callable protocol every search backend satisfies.
 
-### toolery.search.bm25_search(query, cards, \*, limit=10, k1=1.2, b=0.75, tokenize=functools.partial(<function subject_tokens>, stopwords=frozenset({'their', 'as', 'they', 'if', 'into', 'to', 'has', 'by', 'there', 'it', 'any', 'so', 'we', 'when', 'which', 'can', 'the', 'its', 'me', 'who', 'where', 'on', 'does', 'then', 'you', 'about', 'how', 'was', 'in', 'or', 'them', 'but', 'my', 'these', "there's", 'and', 'not', 'will', 'an', 'is', 'for', 'no', 'that', 'this', 'do', 'than', 'were', 'our', 'why', 'i', 'with', 'are', 'from', 'your', 'what', 'at', 'a', 'have', 'be', 'of'})), text=<function <lambda>>)
+### toolery.search.bm25_search(query, cards, \*, limit=10, k1=1.2, b=0.75, tokenize=functools.partial(<function subject_tokens>, stopwords=frozenset({'my', 'any', 'will', "there's", 'if', 'with', 'and', 'how', 'your', 'do', 'can', 'for', 'from', 'at', 'is', 'where', 'when', 'which', 'who', 'of', 'these', 'to', 'be', 'are', 'we', 'why', 'no', 'you', 'our', 'does', 'in', 'so', 'that', 'were', 'or', 'but', 'they', 'was', 'me', 'as', 'not', 'has', 'its', 'than', 'the', 'their', 'this', 'have', 'a', 'them', 'on', 'then', 'there', 'what', 'into', 'an', 'by', 'i', 'about', 'it'})), text=<function <lambda>>)
 
 Rank `cards` by Okapi BM25 over their text, with document frequencies from `cards`.
 
@@ -1252,16 +1252,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-26 03:47 UTC** from commit 927bde4 on branch main, for **toolery 0.0.15** (from pyproject.toml).
+This documentation was built on **2026-12-28 16:09 UTC** from commit e07c040 on branch main, for **toolery 0.0.16** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.16) is behind the latest release on PyPI (0.0.17): `pip install toolery` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 927bde4816b3d9415317d33849e7954abcb4fd43 |
+| Commit              | e07c040e2bce437640841c23fac7c668c33c9f19 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -1272,15 +1274,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/toolery                                                                |
-| Run          | 51892279108                                                                   |
+| Run          | 52333158692                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 927bde4816b3d9415317d33849e7954abcb4fd43 (in the history of the built commit) |
+| Event commit | e07c040e2bce437640841c23fac7c668c33c9f19 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.32  |
+| epythet  | 0.2.36  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -1299,14 +1301,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.15, the same as the documented version.
+Latest release: 0.0.17, newer than the documented version (0.0.16).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/toolery && cd toolery
-git checkout 927bde4816b3d9415317d33849e7954abcb4fd43
-pip install "epythet==0.2.32"
+git checkout e07c040e2bce437640841c23fac7c668c33c9f19
+pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

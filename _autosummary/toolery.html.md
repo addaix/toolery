@@ -183,7 +183,7 @@ Agent specs declare a YAML-frontmatter `name`; `.md` files without one are
 skipped, and so are the folders in `SKIP_DIRS`. Pass a project root (finds
 `**/agents/*.md`) or an `agents` dir directly.
 
-### toolery.bm25_search(query, cards, \*, limit=10, k1=1.2, b=0.75, tokenize=functools.partial(<function subject_tokens>, stopwords=frozenset({'their', 'as', 'they', 'if', 'into', 'to', 'has', 'by', 'there', 'it', 'any', 'so', 'we', 'when', 'which', 'can', 'the', 'its', 'me', 'who', 'where', 'on', 'does', 'then', 'you', 'about', 'how', 'was', 'in', 'or', 'them', 'but', 'my', 'these', "there's", 'and', 'not', 'will', 'an', 'is', 'for', 'no', 'that', 'this', 'do', 'than', 'were', 'our', 'why', 'i', 'with', 'are', 'from', 'your', 'what', 'at', 'a', 'have', 'be', 'of'})), text=<function <lambda>>)
+### toolery.bm25_search(query, cards, \*, limit=10, k1=1.2, b=0.75, tokenize=functools.partial(<function subject_tokens>, stopwords=frozenset({'my', 'any', 'will', "there's", 'if', 'with', 'and', 'how', 'your', 'do', 'can', 'for', 'from', 'at', 'is', 'where', 'when', 'which', 'who', 'of', 'these', 'to', 'be', 'are', 'we', 'why', 'no', 'you', 'our', 'does', 'in', 'so', 'that', 'were', 'or', 'but', 'they', 'was', 'me', 'as', 'not', 'has', 'its', 'than', 'the', 'their', 'this', 'have', 'a', 'them', 'on', 'then', 'there', 'what', 'into', 'an', 'by', 'i', 'about', 'it'})), text=<function <lambda>>)
 
 Rank `cards` by Okapi BM25 over their text, with document frequencies from `cards`.
 

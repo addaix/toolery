@@ -1,36 +1,36 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-26T03:47:06Z",
+  "built_at": "2026-12-28T16:09:00Z",
   "package": {
     "name": "toolery",
-    "version": "0.0.15",
+    "version": "0.0.16",
     "display_name": "toolery",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "927bde4816b3d9415317d33849e7954abcb4fd43",
-    "short_commit": "927bde4",
+    "commit": "e07c040e2bce437640841c23fac7c668c33c9f19",
+    "short_commit": "e07c040",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/toolery",
-    "commit_url": "https://github.com/addaix/toolery/commit/927bde4816b3d9415317d33849e7954abcb4fd43",
+    "commit_url": "https://github.com/addaix/toolery/commit/e07c040e2bce437640841c23fac7c668c33c9f19",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/toolery",
-    "sha": "927bde4816b3d9415317d33849e7954abcb4fd43",
+    "sha": "e07c040e2bce437640841c23fac7c668c33c9f19",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51892279108",
-    "run_url": "https://github.com/addaix/toolery/actions/runs/51892279108",
+    "run_id": "52333158692",
+    "run_url": "https://github.com/addaix/toolery/actions/runs/52333158692",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.32",
+    "epythet": "0.2.36",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -60,14 +60,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.15",
-    "relation": "same",
+    "latest": "0.0.17",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/toolery && cd toolery\ngit checkout 927bde4816b3d9415317d33849e7954abcb4fd43\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/toolery && cd toolery\ngit checkout e07c040e2bce437640841c23fac7c668c33c9f19\npip install \"epythet==0.2.36\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.0.16) is behind the latest release on PyPI (0.0.17): `pip install toolery` gives newer code than these docs describe."
+    ]
   }
 }
